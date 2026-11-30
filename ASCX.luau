@@ -1,15 +1,31 @@
 getgenv()["Unnamed Script Config"] = getgenv()["Unnamed Script Config"] or {
 	AutoStart = true,
+	UnattendedSetupApplied = true,
 	FarmSettings = {
 		Mode = "Smart",
 		PriorityPreset = "Custom",
-		Priorities = { "Materials" },
-		MaterialId = "shattered_earring",
+		Priorities = { "Training", "Rewards", "Loot", "Quests", "Gems", "Raids", "Mobs" },
+		MaterialId = "Selected evolution",
 		MaterialTarget = 100,
 		MaterialBossWaitSeconds = 120,
-		Champion = "1695D7BBE:3F",
+		Champion = "",
+		Banner = "city",
+		TeamPreset = "Balanced",
+		World = "Current",
+		Enemy = "Any",
+		GemTarget = 0,
+		CoinTarget = 0,
+		MaxRuns = 0,
+		SessionMinutes = 0,
 		GoldBudget = 10000000,
 		GoldReserve = 50000,
+		GemReserve = 1000,
+		SummonBudget = 1000000,
+		ProgressionPlaceVersion = 54,
+		ProgressionPlaceId = 78266264678775,
+		ProgressionGemReserve = 1000,
+		ProgressionStorageMargin = 8,
+		ProgressionFeedBatch = 25,
 		KeyReserve = 1,
 		RaidTier = 6,
 		AdaptiveRaidTier = true,
@@ -51,19 +67,81 @@ getgenv()["Unnamed Script Config"] = getgenv()["Unnamed Script Config"] or {
 		SmartTarget = true,
 		SmartRetreat = true,
 		Abilities = true,
-		Quests = false,
-		Rewards = false,
+		Quests = true,
+		Rewards = true,
 		Loot = true,
 		ContinueRuns = true,
-		EquipBest = false,
+		EquipBest = true,
 		Evolve = false,
-		Repairs = false,
+		Repairs = true,
+		Summon = false,
+		Feed = false,
+		Ascend = false,
+		Dismantle = false,
+		Traits = false,
+		Craft = false,
+		Shiny = false,
+		Boosters = false,
+		Merchant = false,
+		Upgrades = false,
+		AutoProgression = true,
 	},
 }
 
 local Profile = getgenv()["Unnamed Script Config"]
 Profile.FarmSettings = Profile.FarmSettings or {}
 Profile.Features = Profile.Features or {}
+if not Profile.UnattendedSetupApplied then
+	Profile.AutoStart = true
+	Profile.FarmSettings.Mode = "Smart"
+	Profile.FarmSettings.PriorityPreset = "Custom"
+	Profile.FarmSettings.Priorities = { "Training", "Rewards", "Loot", "Quests", "Gems", "Raids", "Mobs" }
+	Profile.FarmSettings.MaterialId = "Selected evolution"
+	Profile.FarmSettings.MaterialTarget = 100
+	Profile.FarmSettings.Banner = "city"
+	Profile.FarmSettings.Raid = "Rotation"
+	Profile.FarmSettings.RaidTier = 6
+	Profile.FarmSettings.AdaptiveRaidTier = true
+	Profile.FarmSettings.AfterRaid = "Next raid"
+	Profile.FarmSettings.AfterRaidDefeat = "Retry raid"
+	Profile.FarmSettings.TeamPreset = "Balanced"
+	Profile.FarmSettings.World = "Current"
+	Profile.FarmSettings.Enemy = "Any"
+	Profile.FarmSettings.GemTarget = 0
+	Profile.FarmSettings.CoinTarget = 0
+	Profile.FarmSettings.MaxRuns = 0
+	Profile.FarmSettings.SessionMinutes = 0
+	Profile.FarmSettings.GemReserve = 1000
+	Profile.FarmSettings.SummonBudget = 1000000
+	Profile.FarmSettings.ProgressionPlaceVersion = 54
+	Profile.FarmSettings.ProgressionGemReserve = 1000
+	Profile.FarmSettings.ProgressionStorageMargin = 8
+	Profile.FarmSettings.ProgressionFeedBatch = 25
+	Profile.FarmSettings.ResumeAfterTeleport = true
+	Profile.Features.Combat = true
+	Profile.Features.SmartTarget = true
+	Profile.Features.SmartRetreat = true
+	Profile.Features.Abilities = true
+	Profile.Features.Quests = true
+	Profile.Features.Rewards = true
+	Profile.Features.Loot = true
+	Profile.Features.ContinueRuns = true
+	Profile.Features.EquipBest = true
+	Profile.Features.Evolve = false
+	Profile.Features.Repairs = true
+	Profile.Features.Summon = false
+	Profile.Features.Feed = false
+	Profile.Features.Ascend = false
+	Profile.Features.Dismantle = false
+	Profile.Features.Traits = false
+	Profile.Features.Craft = false
+	Profile.Features.Shiny = false
+	Profile.Features.Boosters = false
+	Profile.Features.Merchant = false
+	Profile.Features.Upgrades = false
+	Profile.Features.AutoProgression = true
+	Profile.UnattendedSetupApplied = true
+end
 
 if not game:IsLoaded() then
 	game.Loaded:Wait()
@@ -112,6 +190,31 @@ local FarmSettingsDefaults = {
 	GemReserve = 500,
 	SummonBudget = 100,
 	MaterialBudget = 10,
+	ProgressionPlaceVersion = 54,
+	ProgressionPlaceId = 78266264678775,
+	ProgressionGemReserve = 1000,
+	ProgressionStorageMargin = 8,
+	ProgressionFeedBatch = 25,
+	ProgressionBannerOrder = { "city", "ninja", "alien", "pirate" },
+	ProgressionBannerTargets = {
+		city = "solo_hunter",
+		ninja = "wood_sage",
+		alien = "first_king",
+		pirate = "fire_devil",
+	},
+	ProgressionPreserveCopies = { ki_warrior = 6, young_assassin = 3 },
+	ProgressionAscendOrder = {
+		"water_goddess",
+		"solo_hunter",
+		"first_king",
+		"fire_devil",
+		"wood_sage",
+		"awakened_sorcerer",
+		"lightning_assassin",
+		"traitor_ninja",
+		"ultimate_ki_warrior",
+		"untouchable_sorcerer",
+	},
 	RaidTier = 1,
 	MaxRuns = 0,
 	KeyChestLimit = 1,
@@ -133,6 +236,7 @@ local FarmSettingsDefaults = {
 	},
 	MaterialId = "Selected evolution",
 	MaterialTarget = 100,
+	MaterialBossWaitSeconds = 120,
 	CoinTarget = 0,
 	GemTarget = 0,
 	CurrencyRouteSeconds = 90,
@@ -170,6 +274,31 @@ local FarmSettingsDefaults = {
 	ResumeAfterTeleport = true,
 	RuntimePath = "Unnamed Script/Currency/Runtime.luau",
 	ResumePath = "Unnamed Script/Currency/Resume.json",
+	WebhookEnabled = false,
+	WebhookUrl = "",
+	WebhookSeconds = 2,
+	WebhookSummonEvery = 10,
+	WebhookProgressMinutes = 15,
+	WebhookEvents = {
+		RaidWin = true,
+		RaidDefeat = true,
+		BossWin = true,
+		BossDefeat = true,
+		OtherRun = false,
+		Quests = true,
+		Evolution = true,
+		Summons = false,
+		Traits = false,
+		Rewards = false,
+		Materials = true,
+		Progress = true,
+		Errors = true,
+		Session = false,
+	},
+	WebhookPingMode = "None",
+	WebhookUserId = "",
+	WebhookRoleId = "",
+	WebhookPingEvents = { "RaidDefeat", "BossDefeat", "Errors" },
 }
 
 local function AdaptFluent(Fluent)
@@ -5900,6 +6029,7 @@ local function CreateFarmSession(): (any?, string?)
 		CardChoice = "",
 		DirectorChoice = "",
 		DirectorReason = "",
+		ProgressionAction = "",
 		RaidWins = 0,
 		RaidLosses = 0,
 		RaidStartedAt = 0,
@@ -5931,6 +6061,17 @@ local function CreateFarmSession(): (any?, string?)
 		Cooldowns = {} :: { [string]: number },
 		Skipped = {} :: { [number]: number },
 		History = {} :: { string },
+		Webhook = {
+			Pending = {},
+			LastMaterialCount = {},
+			Sending = false,
+			Sent = 0,
+			Failed = 0,
+			LastError = "",
+			NextAt = 0,
+			Epoch = 0,
+			LastProgressAt = os.clock(),
+		},
 		Features = {
 			Combat = false,
 			SmartRetreat = false,
@@ -5953,6 +6094,7 @@ local function CreateFarmSession(): (any?, string?)
 			Boosters = false,
 			Merchant = false,
 			Upgrades = false,
+			AutoProgression = false,
 		},
 		Worker = nil :: thread?,
 		Snapshot = {} :: { Candidate },
@@ -5966,6 +6108,7 @@ local function CreateFarmSession(): (any?, string?)
 	local DecisionParagraph = nil
 	local MaterialProgressParagraph = nil
 	local SpendingParagraph = nil
+	local WebhookStatusParagraph = nil
 	local CurrencyParagraph = nil
 	local IncomeParagraph = nil
 	local RetreatStatusParagraph = nil
@@ -6085,6 +6228,199 @@ local function CreateFarmSession(): (any?, string?)
 		end
 	end
 
+	local function ReadWebhookMention(EventId: string): (string, string)
+		local AllowedMentions = '{"parse":[]}'
+
+		if not table.find(FarmSettings.WebhookPingEvents or {}, EventId) then
+			return "", AllowedMentions
+		end
+
+		local Mode = FarmSettings.WebhookPingMode
+		if Mode == "Everyone" or Mode == "Here" then
+			return Mode == "Everyone" and "@everyone " or "@here ", '{"parse":["everyone"]}'
+		end
+
+		local Id = Mode == "User" and FarmSettings.WebhookUserId or FarmSettings.WebhookRoleId
+		if typeof(Id) ~= "string" or not string.match(Id, "^%d+$") then
+			return "", AllowedMentions
+		end
+
+		if Mode == "User" then
+			return "<@" .. Id .. "> ", '{"parse":[],"users":["' .. Id .. '"]}'
+		end
+
+		if Mode == "Role" then
+			return "<@&" .. Id .. "> ", '{"parse":[],"roles":["' .. Id .. '"]}'
+		end
+
+		return "", AllowedMentions
+	end
+
+	local function IsDiscordWebhookUrl(Url: any): boolean
+		return typeof(Url) == "string"
+			and (
+				string.match(Url, "^https://discord%.com/api/webhooks/%d+/%S+$") ~= nil
+				or string.match(Url, "^https://discordapp%.com/api/webhooks/%d+/%S+$") ~= nil
+			)
+	end
+
+	local function SendQueuedWebhooks(): ()
+		local Epoch = State.Webhook.Epoch
+
+		while
+			#State.Webhook.Pending > 0
+			and FarmSettings.WebhookEnabled
+			and not State.Destroyed
+			and State.Webhook.Epoch == Epoch
+		do
+			local Notice = table.remove(State.Webhook.Pending, 1)
+			local WaitSeconds = math.max(0, State.Webhook.NextAt - os.clock())
+
+			if WaitSeconds > 0 then
+				task.wait(WaitSeconds)
+			end
+
+			if not FarmSettings.WebhookEnabled or State.Destroyed or State.Webhook.Epoch ~= Epoch then
+				break
+			end
+
+			local Ping, AllowedMentions = ReadWebhookMention(Notice.EventId)
+			local Encoded, MessageJson = pcall(
+				HttpService.JSONEncode,
+				HttpService,
+				string.sub(Ping .. "**" .. Notice.Title .. "**\n" .. Notice.Text, 1, 1900)
+			)
+
+			if not Encoded then
+				State.Webhook.Failed += 1
+				State.Webhook.LastError = "Message could not be encoded: " .. tostring(MessageJson)
+				continue
+			end
+
+			local Body = '{"content":'
+				.. MessageJson
+				.. ',"username":"Unnamed Script","allowed_mentions":'
+				.. AllowedMentions
+				.. "}"
+
+			local Attempts = 0
+			local Delivered = false
+			while
+				Attempts < 3
+				and FarmSettings.WebhookEnabled
+				and not State.Destroyed
+				and State.Webhook.Epoch == Epoch
+			do
+				Attempts += 1
+				local Sent, Reply = pcall(request, {
+					Url = FarmSettings.WebhookUrl,
+					Method = "POST",
+					Headers = { ["Content-Type"] = "application/json" },
+					Body = Body,
+				})
+				local Code = Sent and typeof(Reply) == "table" and Reply.StatusCode or nil
+
+				if Sent and typeof(Reply) == "table" and (Code == 200 or Code == 204) then
+					Delivered = true
+					break
+				end
+
+				if Code == 429 and Attempts < 3 then
+					local Decoded, Limit = pcall(HttpService.JSONDecode, HttpService, Reply.Body or "")
+					local RetrySeconds = Decoded and typeof(Limit) == "table" and tonumber(Limit.retry_after) or 3
+
+					task.wait(math.clamp(RetrySeconds or 3, 1, 60))
+				elseif Attempts < 3 and (not Code or Code >= 500) then
+					task.wait(3)
+				else
+					State.Webhook.LastError = Sent and "Send failed: HTTP " .. tostring(Code or "unknown")
+						or "Network request failed"
+					break
+				end
+			end
+
+			State.Webhook.NextAt = os.clock() + math.max(1, FarmSettings.WebhookSeconds or 2)
+			if Delivered then
+				State.Webhook.Sent += 1
+				State.Webhook.LastError = ""
+			else
+				State.Webhook.Failed += 1
+				if State.Webhook.LastError == "" then
+					State.Webhook.LastError = "Report could not be delivered"
+				end
+			end
+		end
+
+		State.Webhook.Sending = false
+		if #State.Webhook.Pending > 0 and FarmSettings.WebhookEnabled and not State.Destroyed then
+			State.Webhook.Sending = true
+			task.spawn(SendQueuedWebhooks)
+		end
+	end
+
+	local function QueueWebhookReport(EventId: string, Title: string, Message: string): (boolean?, string?)
+		if not FarmSettings.WebhookEnabled then
+			return false, nil
+		end
+
+		if EventId ~= "Test" and not (FarmSettings.WebhookEvents or {})[EventId] then
+			return false, nil
+		end
+
+		if not IsDiscordWebhookUrl(FarmSettings.WebhookUrl) then
+			State.Webhook.LastError = "Enter a Discord webhook URL"
+			return nil, State.Webhook.LastError
+		end
+
+		if typeof(request) ~= "function" then
+			State.Webhook.LastError = "Executor request is unavailable"
+			return nil, State.Webhook.LastError
+		end
+
+		if #State.Webhook.Pending >= 30 then
+			State.Webhook.Failed += 1
+			State.Webhook.LastError = "Too many reports waiting to send"
+			return nil, State.Webhook.LastError
+		end
+
+		table.insert(State.Webhook.Pending, {
+			EventId = EventId,
+			Title = Title,
+			Text = string.sub(Message, 1, 1600),
+		})
+		if not State.Webhook.Sending then
+			State.Webhook.Sending = true
+			task.spawn(SendQueuedWebhooks)
+		end
+
+		return true, nil
+	end
+
+	local function SummarizeRunRewards(Snapshot: any): string
+		local Rewards = {}
+
+		for _, Reward in ipairs(Snapshot.rewards or {}) do
+			if #Rewards >= 5 then
+				break
+			end
+
+			if Reward.itemId and Reward.amount then
+				table.insert(Rewards, tostring(Reward.amount) .. " " .. tostring(Reward.itemId))
+			end
+		end
+
+		return #Rewards > 0 and table.concat(Rewards, ", ") or "No listed rewards"
+	end
+
+	local RewardTitles = {
+		ClaimDailyBonus = "Daily bonus claimed",
+		ClaimAllMilestones = "Milestones claimed",
+		ClaimAllDiscoveries = "Discoveries claimed",
+		ClaimFreeProduct = "Free reward claimed",
+		ClaimAllSeasonPass = "Season rewards claimed",
+		ClaimSeasonRepeatable = "Season reward claimed",
+	}
+
 	local function RecordRunResult(RunCounts: any, Snapshot: any): boolean
 		if
 			not Snapshot
@@ -6101,8 +6437,13 @@ local function CreateFarmSession(): (any?, string?)
 	end
 
 	local function RecordFarmError(Message: string): ()
+		local Changed = State.LastError ~= Message
+
 		State.LastError = Message
 		RecordSessionMessage(Message)
+		if Changed then
+			QueueWebhookReport("Errors", "Automation error", Message)
+		end
 	end
 
 	local function ReadPlayerField(PlayerField: string): any
@@ -6164,6 +6505,10 @@ local function CreateFarmSession(): (any?, string?)
 
 		if typeof(ServerReply) == "table" and ServerReply.success == false then
 			return nil, RemoteName .. ": " .. tostring(ServerReply.reason or "server declined")
+		end
+
+		if RewardTitles[RemoteName] then
+			QueueWebhookReport("Rewards", RewardTitles[RemoteName], "Your rewards were collected")
 		end
 
 		return ServerReply, nil
@@ -6538,6 +6883,11 @@ end
 		end
 
 		RecordSessionMessage(Enabled and "Enabled" or "Disabled")
+		QueueWebhookReport(
+			"Session",
+			Enabled and "Automation started" or "Automation stopped",
+			string.format("%s | place %d", FarmSettings.Mode, game.PlaceId)
+		)
 		local Saved, SaveError = SaveTeleportResume()
 
 		if not Saved and FarmSettings.ResumeAfterTeleport then
@@ -6583,6 +6933,38 @@ end
 		end
 
 		return true, nil
+	end
+
+	function ScriptSession.SetWebhookEnabled(Enabled: boolean): (boolean?, string?)
+		if typeof(Enabled) ~= "boolean" then
+			return nil, "Choose on or off for reports"
+		end
+
+		if Enabled and typeof(request) ~= "function" then
+			return nil, "Executor request is unavailable"
+		end
+
+		if Enabled and not IsDiscordWebhookUrl(FarmSettings.WebhookUrl) then
+			return nil, "Enter a Discord webhook URL"
+		end
+
+		local WasEnabled = FarmSettings.WebhookEnabled
+
+		FarmSettings.WebhookEnabled = Enabled
+		if Enabled and not WasEnabled then
+			State.Webhook.LastProgressAt = os.clock()
+		end
+
+		if not Enabled then
+			State.Webhook.Epoch += 1
+			table.clear(State.Webhook.Pending)
+		end
+
+		return true, nil
+	end
+
+	function ScriptSession.SendWebhookTest(): (boolean?, string?)
+		return QueueWebhookReport("Test", "Test report", "Your reports are connected")
 	end
 
 	local EnemyTraits = {}
@@ -7947,10 +8329,22 @@ end
 					end
 				end
 
-				return InvokeGameRequest("ClaimNpcOffer", Npc, QuestId)
+				local Claimed, Error = InvokeGameRequest("ClaimNpcOffer", Npc, QuestId)
+
+				if Claimed then
+					QueueWebhookReport("Quests", "Quest completed", QuestId)
+				end
+
+				return Claimed, Error
 			end
 
-			return InvokeGameRequest("ClaimQuest", QuestId)
+			local Claimed, Error = InvokeGameRequest("ClaimQuest", QuestId)
+
+			if Claimed then
+				QueueWebhookReport("Quests", "Quest completed", QuestId)
+			end
+
+			return Claimed, Error
 		end
 
 		local Lines = Modules.Quests.getAllLines()
@@ -8445,10 +8839,35 @@ end
 				return true, Error
 			end
 
+			local MaterialId = State.Job and State.Job.MaterialId
+			if MaterialId and State.Webhook.LastMaterialCount[MaterialId] == nil then
+				State.Webhook.LastMaterialCount[MaterialId] = (ReadPlayerField("Items") or {})[MaterialId] or 0
+			end
+
 			local Sent, Message = SendGameEvent("OpenChest", ChestId)
 
 			if Sent and NeedsKey then
 				State.KeyChests += 1
+			end
+
+			if Sent and MaterialId then
+				task.delay(2, function(): ()
+					if State.Destroyed then
+						return
+					end
+
+					local Current = (ReadPlayerField("Items") or {})[MaterialId] or 0
+					local Previous = State.Webhook.LastMaterialCount[MaterialId] or Current
+
+					State.Webhook.LastMaterialCount[MaterialId] = Current
+					if Current > Previous then
+						QueueWebhookReport(
+							"Materials",
+							"Material collected",
+							string.format("%s +%d (%d total)", MaterialId, Current - Previous, Current)
+						)
+					end
+				end)
 			end
 
 			return Sent, Message
@@ -8953,10 +9372,87 @@ end
 		return false, nil
 	end
 
+	local function BestChampionUids(Champions: { [string]: any }): { [string]: string }
+		local BestById = {}
+		local Scores = {}
+
+		for Uid, Champion in pairs(Champions) do
+			local Ranked, Score = pcall(Modules.Ranking.score, Champion)
+
+			if Ranked and (not Scores[Champion.id] or Score > Scores[Champion.id]) then
+				BestById[Champion.id] = Uid
+				Scores[Champion.id] = Score
+			end
+		end
+
+		return BestById
+	end
+
+	local function SelectProgressionTeam(Champions: { [string]: any }, SlotCount: number): { string }
+		local BestById = BestChampionUids(Champions)
+		local Selected = {}
+		local Ranked = {}
+
+		for _, ChampionId in ipairs({ "water_goddess", "wood_sage" }) do
+			local Uid = BestById[ChampionId]
+
+			if Uid and #Selected < SlotCount then
+				table.insert(Selected, Uid)
+			end
+		end
+
+		for Uid, Champion in pairs(Champions) do
+			local Scored, Score = pcall(Modules.Ranking.score, Champion)
+
+			if Scored then
+				table.insert(Ranked, { Uid = Uid, Score = Score })
+			end
+		end
+
+		table.sort(Ranked, function(Left, Right): boolean
+			if Left.Score == Right.Score then
+				return Left.Uid < Right.Uid
+			end
+
+			return Left.Score > Right.Score
+		end)
+
+		for _, RankedChampion in ipairs(Ranked) do
+			if #Selected >= SlotCount then
+				break
+			end
+
+			if not table.find(Selected, RankedChampion.Uid) then
+				table.insert(Selected, RankedChampion.Uid)
+
+				if Modules.ChampionRules.teamBlock(Champions, Selected) then
+					table.remove(Selected)
+				end
+			end
+		end
+
+		local WoodUid = BestById.wood_sage
+		local SoloUid = BestById.solo_hunter
+		local WoodIndex = WoodUid and table.find(Selected, WoodUid)
+		local SoloIndex = SoloUid and table.find(Selected, SoloUid)
+
+		if WoodIndex and SoloIndex and WoodIndex + 1 ~= SoloIndex then
+			table.remove(Selected, WoodIndex)
+			SoloIndex = table.find(Selected, SoloUid)
+			table.insert(Selected, SoloIndex, WoodUid)
+		end
+
+		return Selected
+	end
+
 	local function SelectChampionTeam(): { string }
 		local Champions = ReadPlayerField("Champions") or {}
 		local Equipped = ReadPlayerField("EquippedChampions") or {}
 		local SlotCount = ReadPlayerField("EquipSlots") or 1
+
+		if State.Features.AutoProgression then
+			return SelectProgressionTeam(Champions, SlotCount)
+		end
 
 		if FarmSettings.TeamPreset == "Balanced" then
 			return Modules.Ranking.pickBest(Champions, SlotCount, Equipped)
@@ -9035,6 +9531,303 @@ end
 		return SelectChampionTeam()
 	end
 
+	local function SelectProgressionBanner(Champions: { [string]: any }): string
+		local BestById = BestChampionUids(Champions)
+		local WaterUid = BestById.water_goddess
+		local Water = WaterUid and Champions[WaterUid]
+
+		if Water and (Water.stars or 0) < 2 then
+			return "city"
+		end
+
+		for _, BannerId in ipairs(FarmSettings.ProgressionBannerOrder) do
+			local ChampionId = FarmSettings.ProgressionBannerTargets[BannerId]
+
+			if ChampionId and not BestById[ChampionId] then
+				return BannerId
+			end
+		end
+
+		for _, BannerId in ipairs(FarmSettings.ProgressionBannerOrder) do
+			local ChampionId = FarmSettings.ProgressionBannerTargets[BannerId]
+			local Uid = ChampionId and BestById[ChampionId]
+
+			if Uid and (Champions[Uid].stars or 0) < 2 then
+				return BannerId
+			end
+		end
+
+		return FarmSettings.ProgressionBannerOrder[1] or "city"
+	end
+
+	local function SelectProgressionFeed(
+		Champions: { [string]: any },
+		Equipped: { string },
+		Items: { [string]: number }
+	): (string?, number)
+		local FruitId = FarmSettings.Fruit
+		local Stock = Items[FruitId] or 0
+
+		if Stock < 1 then
+			return nil, 0
+		end
+
+		local FoodRead, Food = pcall(Modules.ItemDefs.getFood, FruitId)
+
+		if not FoodRead or not Food or typeof(Food.xp) ~= "number" or Food.xp <= 0 then
+			return nil, 0
+		end
+
+		local HardCap = Modules.LevelCap.hardForCleared(ReadPlayerField("ClearedBosses"))
+		local FeedCap = math.min(HardCap, Food.maxLevel)
+		local BestById = BestChampionUids(Champions)
+		local TargetUid = nil
+		local TargetLevel = math.huge
+		local TargetAmount = 0
+
+		for Uid, Champion in pairs(Champions) do
+			local Definition = Modules.CharacterDefs.get(Champion.id)
+			local Priority = table.find(Equipped, Uid) ~= nil
+				or (Definition.rarity == "Secret" and BestById[Champion.id] == Uid)
+
+			if Priority then
+				local Level = Modules.LevelConfig.resolve(Champion).level
+
+				if Level < FeedCap and Level < TargetLevel then
+					local RequiredXP = Modules.LevelConfig.getTotalXPRequiredForLevel(Champion, FeedCap)
+					local MissingXP = math.max(0, RequiredXP - (Champion.total_xp or 0))
+					local Amount = math.min(Stock, math.ceil(MissingXP / Food.xp), FarmSettings.ProgressionFeedBatch)
+
+					if Amount > 0 then
+						TargetUid = Uid
+						TargetLevel = Level
+						TargetAmount = Amount
+					end
+				end
+			end
+		end
+
+		return TargetUid, TargetAmount
+	end
+
+	local function SelectProgressionAscension(
+		Champions: { [string]: any },
+		Equipped: { string }
+	): (string?, { string }?)
+		local BestById = BestChampionUids(Champions)
+		local function IsEquipped(Uid: string): boolean
+			return table.find(Equipped, Uid) ~= nil
+		end
+
+		for _, ChampionId in ipairs(FarmSettings.ProgressionAscendOrder) do
+			local TargetUid = BestById[ChampionId]
+			local Target = TargetUid and Champions[TargetUid]
+
+			if Target and (Target.stars or 0) < 2 then
+				local Available = { [TargetUid] = Target }
+
+				for Uid, Copy in pairs(Champions) do
+					if
+						Uid ~= TargetUid
+						and Copy.id == ChampionId
+						and (Copy.stars or 0) == 0
+						and not Copy.locked
+						and not Copy.shiny
+						and not IsEquipped(Uid)
+						and not next(Copy.traits or {})
+					then
+						Available[Uid] = Copy
+					end
+				end
+
+				local Filled, Copies = pcall(Modules.ChampionRules.autoFill, Available, TargetUid, IsEquipped)
+
+				if Filled and #Copies > 0 then
+					local Planned, Plan =
+						pcall(Modules.ChampionRules.planStarUp, Champions, TargetUid, Copies, IsEquipped)
+
+					if Planned and Plan then
+						return TargetUid, Copies
+					end
+				end
+			end
+		end
+
+		return nil, nil
+	end
+
+	local function SelectProgressionDismantle(Champions: { [string]: any }, Equipped: { string }): { string }
+		local Capacity = ReadPlayerField("ChampionStorageCapacity") or 0
+		local ChampionCount = 0
+
+		for _ in pairs(Champions) do
+			ChampionCount += 1
+		end
+
+		if Capacity == 0 or ChampionCount < Capacity - FarmSettings.ProgressionStorageMargin then
+			return {}
+		end
+
+		local ById = {}
+		local Selected = {}
+
+		for Uid, Champion in pairs(Champions) do
+			ById[Champion.id] = ById[Champion.id] or {}
+			table.insert(ById[Champion.id], Uid)
+		end
+
+		for ChampionId, Uids in pairs(ById) do
+			local Definition = Modules.CharacterDefs.get(ChampionId)
+			local Rarity = Definition.rarity
+
+			if Rarity == "Rare" or Rarity == "Epic" or (Rarity == "Legendary" and ChampionCount >= Capacity - 2) then
+				table.sort(Uids, function(Left, Right): boolean
+					local LeftScore = Modules.Ranking.score(Champions[Left])
+					local RightScore = Modules.Ranking.score(Champions[Right])
+
+					if LeftScore == RightScore then
+						return Left < Right
+					end
+
+					return LeftScore > RightScore
+				end)
+
+				local PreserveCount = FarmSettings.ProgressionPreserveCopies[ChampionId] or 1
+
+				for Index = PreserveCount + 1, #Uids do
+					local Uid = Uids[Index]
+					local Champion = Champions[Uid]
+
+					if
+						not table.find(Equipped, Uid)
+						and not Champion.locked
+						and not Champion.shiny
+						and (Champion.stars or 0) == 0
+						and not next(Champion.traits or {})
+					then
+						table.insert(Selected, Uid)
+					end
+				end
+			end
+		end
+
+		table.sort(Selected)
+
+		while #Selected > 20 do
+			table.remove(Selected)
+		end
+
+		return Selected
+	end
+
+	local function SelectProgressionAction(): any
+		local Champions = ReadPlayerField("Champions") or {}
+		local Equipped = ReadPlayerField("EquippedChampions") or {}
+		local Items = ReadPlayerField("Items") or {}
+
+		if
+			game.PlaceId == FarmSettings.ProgressionPlaceId
+			and game.PlaceVersion ~= FarmSettings.ProgressionPlaceVersion
+		then
+			return { Kind = "stop", Reason = "Game updated; review the progression plan" }
+		end
+
+		local FeedUid, FeedAmount = SelectProgressionFeed(Champions, Equipped, Items)
+
+		if FeedUid then
+			return { Kind = "feed", Uid = FeedUid, Amount = FeedAmount }
+		end
+
+		local AscendUid, Copies = SelectProgressionAscension(Champions, Equipped)
+
+		if AscendUid then
+			return { Kind = "ascend", Uid = AscendUid, Copies = Copies }
+		end
+
+		local DismantleUids = SelectProgressionDismantle(Champions, Equipped)
+
+		if #DismantleUids > 0 then
+			return { Kind = "dismantle", Copies = DismantleUids }
+		end
+
+		local BannerId = SelectProgressionBanner(Champions)
+		local Banner = Modules.BannerConfig[BannerId]
+		local Capacity = ReadPlayerField("ChampionStorageCapacity") or 0
+		local ChampionCount = 0
+
+		for _ in pairs(Champions) do
+			ChampionCount += 1
+		end
+
+		if
+			Banner
+			and (ReadPlayerField("UnlockedBanners") or {})[BannerId]
+			and ChampionCount < Capacity
+			and (Items[Banner.pullCurrency] or 0) - Banner.pullCost >= FarmSettings.ProgressionGemReserve
+		then
+			return { Kind = "summon", BannerId = BannerId }
+		end
+
+		return { Kind = "farm", BannerId = BannerId }
+	end
+
+	function ScriptSession.PreviewProgression(): any
+		return SelectProgressionAction()
+	end
+
+	local function AdvanceAutoProgression(): (boolean?, string?)
+		if not State.Features.AutoProgression then
+			return false, nil
+		end
+
+		local Plan = SelectProgressionAction()
+		State.ProgressionAction = Plan.Kind
+		FarmSettings.Banner = Plan.BannerId or FarmSettings.Banner
+
+		if Plan.Kind == "stop" then
+			ScriptSession.SetAutomationEnabled(false)
+			return true, Plan.Reason
+		end
+
+		if Plan.Kind == "farm" or not AcquireActionCooldown("Auto" .. Plan.Kind, 3) then
+			return false, nil
+		end
+
+		local Sent, Error = nil, nil
+
+		if Plan.Kind == "feed" then
+			SetActivityText("Training " .. (ReadPlayerField("Champions") or {})[Plan.Uid].id)
+			Sent, Error = InvokeGameRequest("FeedChampion", Plan.Uid, { [FarmSettings.Fruit] = Plan.Amount })
+
+			if Sent then
+				State.MaterialsUsed += Plan.Amount
+			end
+		elseif Plan.Kind == "ascend" then
+			SetActivityText("Ascending " .. (ReadPlayerField("Champions") or {})[Plan.Uid].id)
+			Sent, Error = InvokeGameRequest("FuseChampion", Plan.Uid, Plan.Copies)
+
+			if Sent then
+				State.MaterialsUsed += #Plan.Copies
+			end
+		elseif Plan.Kind == "dismantle" then
+			SetActivityText("Making room for new champions")
+			Sent, Error = InvokeGameRequest("DismantleChampions", Plan.Copies)
+
+			if Sent then
+				State.MaterialsUsed += #Plan.Copies
+			end
+		elseif Plan.Kind == "summon" then
+			SetActivityText("Summoning from " .. Plan.BannerId)
+			Sent, Error = InvokeGameRequest("PullFromBanner", Plan.BannerId, 1)
+
+			if Sent then
+				State.Pulls += 1
+			end
+		end
+
+		return Sent, Error
+	end
+
 	local function ApplyChampionUpgrades(): (boolean?, string?)
 		if IsInPrivateRun() or (State.Target and IsPackAlive(State.Target)) then
 			return false, nil
@@ -9047,6 +9840,12 @@ end
 			if Changed or Error then
 				return Changed, Error
 			end
+		end
+
+		local Advanced, ProgressionError = AdvanceAutoProgression()
+
+		if Advanced or ProgressionError then
+			return Advanced, ProgressionError
 		end
 
 		local Items = ReadPlayerField("Items") or {}
@@ -9090,6 +9889,13 @@ end
 			end
 
 			State.Pulls += 1
+			if State.Pulls % math.max(1, FarmSettings.WebhookSummonEvery or 10) == 0 then
+				QueueWebhookReport(
+					"Summons",
+					"Banner pulls completed",
+					string.format("%d pulls from %s this session", State.Pulls, FarmSettings.Banner)
+				)
+			end
 			return true, nil
 		end
 
@@ -9180,6 +9986,7 @@ end
 			State.GoldSpent += Gold
 			State.MaterialsUsed += 1
 			State.Features.Evolve = false
+			QueueWebhookReport("Evolution", "Champion evolved", tostring(Champion.id))
 			return true, nil
 		end
 
@@ -9375,6 +10182,11 @@ end
 			end
 
 			State.MaterialsUsed += 1
+			QueueWebhookReport(
+				"Traits",
+				"Trait rerolled",
+				string.format("%s: %s", tostring(Champion.id), tostring(TraitReply.traitId))
+			)
 			if table.find(FarmSettings.WantedTraits, TraitReply.traitId) then
 				State.Features.Traits = false
 			end
@@ -9520,6 +10332,33 @@ end
 					Advanced, Error = OpenEligibleChests()
 					if Advanced or Error then
 						return Advanced, Error
+					end
+
+					ObserveBossRespawns()
+					local CampKey = MaterialObjective.World .. ":" .. MaterialObjective.CampId
+					local ReadyAt = State.BossReadyAt[CampKey] or 0
+					local WaitSeconds = ReadyAt - workspace:GetServerTimeNow()
+
+					if
+						ReadyAt > 0
+						and WaitSeconds > -15
+						and WaitSeconds <= FarmSettings.MaterialBossWaitSeconds
+						and #CollectEnemyPacks(MaterialObjective.EnemyId) == 0
+					then
+						if MaterialObjective.World ~= ReadCurrentWorld() then
+							local Arrived, TravelError = TravelToWorld(MaterialObjective.World)
+
+							return true, TravelError
+						end
+
+						SetActivityText(
+							string.format(
+								"Waiting %ds for %s",
+								math.max(0, math.ceil(WaitSeconds)),
+								MaterialObjective.EnemyId
+							)
+						)
+						return true, nil
 					end
 				end
 			end
@@ -9816,6 +10655,8 @@ end
 			MaterialId = FarmSettings.MaterialId,
 			MaterialTarget = FarmSettings.MaterialTarget,
 			TeamPreset = FarmSettings.TeamPreset,
+			ProgressionAction = State.ProgressionAction,
+			ProgressionBanner = FarmSettings.Banner,
 			CardChoice = State.CardChoice,
 			CardMode = FarmSettings.CardMode,
 			AfterRaid = FarmSettings.AfterRaid,
@@ -9827,6 +10668,13 @@ end
 			KeyChests = State.KeyChests,
 			CurrencyRoute = State.CurrencyRoute,
 			CurrencyRates = table.clone(State.CurrencyRates),
+			Webhook = {
+				Enabled = FarmSettings.WebhookEnabled,
+				Sent = State.Webhook.Sent,
+				Failed = State.Webhook.Failed,
+				Pending = #State.Webhook.Pending,
+				LastError = State.Webhook.LastError,
+			},
 			GemIncomePerHour = State.CurrencyStartedAt > 0 and math.floor(
 				math.max(0, (ReadCurrencyEarned("gems") or 0) - State.CurrencyEarnedAtStart)
 					* 3600
@@ -10304,6 +11152,7 @@ end
 			end,
 		})
 		AddSettingsSlider(MaterialChoices, "MaterialTarget", "Stop at this amount", 1, 1000, 1)
+		AddSettingsSlider(MaterialChoices, "MaterialBossWaitSeconds", "Wait for boss (seconds)", 0, 300, 10)
 		MaterialProgressParagraph =
 			MaterialChoices:Paragraph({ Title = "Material route", Desc = "Choose a material to see its route" })
 		MaterialChoices:Paragraph({
@@ -10762,9 +11611,158 @@ end
 			"Spends gold within the reserve and session budget"
 		)
 		AddSettingsSlider(RepairChoices, "GoldReserve", "Keep gold", 0, 1000000, 10000)
-		AddSettingsSlider(RepairChoices, "GoldBudget", "Repair spending limit", 0, 5000000, 25000)
+		AddSettingsSlider(RepairChoices, "GoldBudget", "Repair spending limit", 0, 10000000, 25000)
+
+		local WebhookTab = Window:Tab({ Title = "Webhooks", Icon = "bell" })
+		local WebhookConnection = WebhookTab:Section("Discord reports")
+
+		WebhookConnection:Input({
+			Title = "Webhook URL",
+			Desc = "Paste the destination from your Discord channel",
+			Value = "",
+			Callback = function(Url: string): ()
+				if Url ~= "" then
+					FarmSettings.WebhookUrl = string.match(Url, "^%s*(.-)%s*$") or ""
+				end
+			end,
+		})
+		local WebhookToggle = nil
+
+		WebhookToggle = WebhookConnection:Toggle({
+			Title = "Send webhook reports",
+			Desc = "Posts the events you choose to your channel",
+			Value = FarmSettings.WebhookEnabled,
+			Callback = function(Enabled: boolean): ()
+				local Changed, Error = ScriptSession.SetWebhookEnabled(Enabled)
+
+				if not Changed then
+					State.Webhook.LastError = Error or "Reports could not be changed"
+					if WebhookToggle then
+						WebhookToggle:Set(false, false)
+					end
+				end
+			end,
+		})
+		WebhookConnection:Button({
+			Title = "Clear webhook URL",
+			Callback = function(): ()
+				ScriptSession.SetWebhookEnabled(false)
+				FarmSettings.WebhookUrl = ""
+				WebhookToggle:Set(false, false)
+			end,
+		})
+		WebhookConnection:Button({
+			Title = "Send test report",
+			Callback = function(): ()
+				local Queued, Error = ScriptSession.SendWebhookTest()
+
+				if not Queued then
+					State.Webhook.LastError = Error or "Turn on reports first"
+				end
+			end,
+		})
+		WebhookStatusParagraph = WebhookConnection:Paragraph({
+			Title = "Delivery",
+			Desc = "Reports are off",
+		})
+		AddSettingsSlider(WebhookConnection, "WebhookSeconds", "Seconds between reports", 1, 15, 1)
+
+		local WebhookEventChoices = WebhookTab:Section("Events to report")
+		local WebhookEventLabels = {
+			{ Id = "RaidWin", Title = "Raid wins", Desc = "Hear when a raid is won" },
+			{ Id = "RaidDefeat", Title = "Raid losses", Desc = "Hear when a raid is lost" },
+			{ Id = "BossWin", Title = "Boss wins", Desc = "Hear when a boss is beaten" },
+			{ Id = "BossDefeat", Title = "Boss losses", Desc = "Hear when a boss fight is lost" },
+			{ Id = "OtherRun", Title = "Other runs", Desc = "Hear about other finished activities" },
+			{ Id = "Quests", Title = "Quest claims", Desc = "Hear when a quest reward is collected" },
+			{ Id = "Evolution", Title = "Evolutions", Desc = "Hear when a champion evolves" },
+			{ Id = "Summons", Title = "Banner pulls", Desc = "Get a count after several pulls" },
+			{ Id = "Traits", Title = "Trait rolls", Desc = "Hear which trait a champion received" },
+			{ Id = "Rewards", Title = "Other rewards", Desc = "Hear about daily and milestone claims" },
+			{ Id = "Materials", Title = "Goal materials", Desc = "Hear when your chosen material drops" },
+			{ Id = "Progress", Title = "Progress updates", Desc = "See your balances and current fight" },
+			{ Id = "Errors", Title = "Errors", Desc = "Hear when the farm needs attention" },
+			{ Id = "Session", Title = "Farm start and stop", Desc = "Hear when the farm changes" },
+		}
+
+		for _, Event in ipairs(WebhookEventLabels) do
+			local EventId = Event.Id
+
+			WebhookEventChoices:Toggle({
+				Title = Event.Title,
+				Desc = Event.Desc,
+				Value = FarmSettings.WebhookEvents[EventId] == true,
+				Callback = function(Enabled: boolean): ()
+					FarmSettings.WebhookEvents[EventId] = Enabled
+				end,
+			})
+		end
+		AddSettingsSlider(WebhookEventChoices, "WebhookSummonEvery", "Pulls between reports", 1, 50, 1)
+		AddSettingsSlider(WebhookEventChoices, "WebhookProgressMinutes", "Minutes between updates", 5, 60, 5)
+
+		local WebhookPings = WebhookTab:Section("Who to ping")
+		WebhookPings:Dropdown({
+			Title = "Ping target",
+			Values = { "None", "User", "Role", "Everyone", "Here" },
+			Value = FarmSettings.WebhookPingMode,
+			Callback = function(Mode: string): ()
+				FarmSettings.WebhookPingMode = Mode
+			end,
+		})
+		WebhookPings:Input({
+			Title = "Discord user ID",
+			Desc = "Used when ping target is User",
+			Value = FarmSettings.WebhookUserId,
+			Callback = function(Id: string): ()
+				FarmSettings.WebhookUserId = string.match(Id, "^%s*(.-)%s*$") or ""
+			end,
+		})
+		WebhookPings:Input({
+			Title = "Discord role ID",
+			Desc = "Used when ping target is Role",
+			Value = FarmSettings.WebhookRoleId,
+			Callback = function(Id: string): ()
+				FarmSettings.WebhookRoleId = string.match(Id, "^%s*(.-)%s*$") or ""
+			end,
+		})
+		local PingLabels = {}
+		local PingIds = {}
+		local SelectedPings = {}
+
+		for _, Event in ipairs(WebhookEventLabels) do
+			table.insert(PingLabels, Event.Title)
+			PingIds[Event.Title] = Event.Id
+			if table.find(FarmSettings.WebhookPingEvents, Event.Id) then
+				table.insert(SelectedPings, Event.Title)
+			end
+		end
+
+		WebhookPings:Dropdown({
+			Title = "Ping on these events",
+			Values = PingLabels,
+			Value = SelectedPings,
+			Multi = true,
+			Callback = function(Selected: { string }): ()
+				local EventIds = {}
+
+				for _, Title in ipairs(Selected) do
+					if PingIds[Title] then
+						table.insert(EventIds, PingIds[Title])
+					end
+				end
+
+				FarmSettings.WebhookPingEvents = EventIds
+			end,
+		})
 
 		local TeamTab = Window:Tab({ Title = "Summon & upgrades", Icon = "users" })
+		local ProgressionChoices = TeamTab:Section("Unattended growth")
+		AddFeatureToggle(
+			ProgressionChoices,
+			"AutoProgression",
+			"Auto progression",
+			"Trains your team and summons as gems come in"
+		)
 		local SummonChoices = TeamTab:Section("Summoning")
 
 		SummonChoices:Paragraph({
@@ -11266,6 +12264,22 @@ end
 				end
 
 				RecordSessionMessage(string.format("%s %s", tostring(Snapshot.gamemodeId), tostring(Snapshot.status)))
+				if Snapshot.status == "victory" or Snapshot.status == "defeat" then
+					local Activity = tostring(Snapshot.activityId or Snapshot.gamemodeId or "Run")
+					local Boss = string.find(Activity, "boss", 1, true) ~= nil
+					local Raid = Snapshot.gamemodeId == "raid"
+					local EventId = Raid and (Snapshot.status == "victory" and "RaidWin" or "RaidDefeat")
+						or Boss and (Snapshot.status == "victory" and "BossWin" or "BossDefeat")
+						or "OtherRun"
+					local Title = string.format("%s %s", Raid and "Raid" or Boss and "Boss" or "Run", Snapshot.status)
+					local Duration = Snapshot.clearTimeSeconds
+					local Details = Activity
+						.. (typeof(Duration) == "number" and string.format(" | %ds", math.floor(Duration)) or "")
+						.. "\n"
+						.. SummarizeRunRewards(Snapshot)
+
+					QueueWebhookReport(EventId, Title, Details)
+				end
 				local Saved, Error = SaveTeleportResume()
 
 				if not Saved then
@@ -11335,6 +12349,28 @@ end
 				InterfaceElapsedSeconds = 0
 				local InterfaceUpdated, Message = pcall(function(): ()
 					SampleCurrencyIncome()
+					if
+						State.Enabled
+						and FarmSettings.WebhookEnabled
+						and os.clock() - State.Webhook.LastProgressAt
+							>= math.max(5, FarmSettings.WebhookProgressMinutes or 15) * 60
+					then
+						State.Webhook.LastProgressAt = os.clock()
+						local Items = ReadPlayerField("Items") or {}
+
+						QueueWebhookReport(
+							"Progress",
+							"Progress update",
+							string.format(
+								"Gold %d | Gems %d | Trait rerolls %d | Earrings %d\n%s",
+								Items.gold or 0,
+								Items.gems or 0,
+								Items.trait_tokens or 0,
+								Items.shattered_earring or 0,
+								State.Status
+							)
+						)
+					end
 					ActivityParagraph:SetTitle(State.Status)
 					SessionParagraph:SetDesc(
 						string.format(
@@ -11470,6 +12506,20 @@ end
 								Plan.UpgradeId ~= "" and Plan.UpgradeId or "Selected upgrade",
 								Plan.UpgradePrice,
 								Plan.UpgradeGap
+							)
+						)
+					end
+					if WebhookStatusParagraph then
+						WebhookStatusParagraph:SetDesc(
+							string.format(
+								"%s | %d sent | %d failed | %d waiting\n%s",
+								FarmSettings.WebhookEnabled and "On" or "Off",
+								State.Webhook.Sent,
+								State.Webhook.Failed,
+								#State.Webhook.Pending,
+								State.Webhook.LastError ~= "" and State.Webhook.LastError
+									or FarmSettings.WebhookUrl ~= "" and "Destination saved"
+									or "Add a webhook URL"
 							)
 						)
 					end
@@ -11583,7 +12633,7 @@ if Profile.FarmSettings.ResumeAfterTeleport ~= false then
 	end
 end
 
-if LocalPlayer and not getgenv().UnnamedScriptResumePending then
+if LocalPlayer then
 	getgenv().UnnamedScriptResumePending = {
 		GameId = game.GameId,
 		UserId = LocalPlayer.UserId,
@@ -11628,6 +12678,31 @@ local FarmSettingsDefaults = {
 	GemReserve = 500,
 	SummonBudget = 100,
 	MaterialBudget = 10,
+	ProgressionPlaceVersion = 54,
+	ProgressionPlaceId = 78266264678775,
+	ProgressionGemReserve = 1000,
+	ProgressionStorageMargin = 8,
+	ProgressionFeedBatch = 25,
+	ProgressionBannerOrder = { "city", "ninja", "alien", "pirate" },
+	ProgressionBannerTargets = {
+		city = "solo_hunter",
+		ninja = "wood_sage",
+		alien = "first_king",
+		pirate = "fire_devil",
+	},
+	ProgressionPreserveCopies = { ki_warrior = 6, young_assassin = 3 },
+	ProgressionAscendOrder = {
+		"water_goddess",
+		"solo_hunter",
+		"first_king",
+		"fire_devil",
+		"wood_sage",
+		"awakened_sorcerer",
+		"lightning_assassin",
+		"traitor_ninja",
+		"ultimate_ki_warrior",
+		"untouchable_sorcerer",
+	},
 	RaidTier = 1,
 	MaxRuns = 0,
 	KeyChestLimit = 1,
@@ -11649,6 +12724,7 @@ local FarmSettingsDefaults = {
 	},
 	MaterialId = "Selected evolution",
 	MaterialTarget = 100,
+	MaterialBossWaitSeconds = 120,
 	CoinTarget = 0,
 	GemTarget = 0,
 	CurrencyRouteSeconds = 90,
@@ -11686,6 +12762,31 @@ local FarmSettingsDefaults = {
 	ResumeAfterTeleport = true,
 	RuntimePath = "Unnamed Script/Currency/Runtime.luau",
 	ResumePath = "Unnamed Script/Currency/Resume.json",
+	WebhookEnabled = false,
+	WebhookUrl = "",
+	WebhookSeconds = 2,
+	WebhookSummonEvery = 10,
+	WebhookProgressMinutes = 15,
+	WebhookEvents = {
+		RaidWin = true,
+		RaidDefeat = true,
+		BossWin = true,
+		BossDefeat = true,
+		OtherRun = false,
+		Quests = true,
+		Evolution = true,
+		Summons = false,
+		Traits = false,
+		Rewards = false,
+		Materials = true,
+		Progress = true,
+		Errors = true,
+		Session = false,
+	},
+	WebhookPingMode = "None",
+	WebhookUserId = "",
+	WebhookRoleId = "",
+	WebhookPingEvents = { "RaidDefeat", "BossDefeat", "Errors" },
 }
 
 local function AdaptFluent(Fluent)
@@ -17416,6 +18517,7 @@ local function CreateFarmSession(): (any?, string?)
 		CardChoice = "",
 		DirectorChoice = "",
 		DirectorReason = "",
+		ProgressionAction = "",
 		RaidWins = 0,
 		RaidLosses = 0,
 		RaidStartedAt = 0,
@@ -17447,6 +18549,17 @@ local function CreateFarmSession(): (any?, string?)
 		Cooldowns = {} :: { [string]: number },
 		Skipped = {} :: { [number]: number },
 		History = {} :: { string },
+		Webhook = {
+			Pending = {},
+			LastMaterialCount = {},
+			Sending = false,
+			Sent = 0,
+			Failed = 0,
+			LastError = "",
+			NextAt = 0,
+			Epoch = 0,
+			LastProgressAt = os.clock(),
+		},
 		Features = {
 			Combat = false,
 			SmartRetreat = false,
@@ -17469,6 +18582,7 @@ local function CreateFarmSession(): (any?, string?)
 			Boosters = false,
 			Merchant = false,
 			Upgrades = false,
+			AutoProgression = false,
 		},
 		Worker = nil :: thread?,
 		Snapshot = {} :: { Candidate },
@@ -17482,6 +18596,7 @@ local function CreateFarmSession(): (any?, string?)
 	local DecisionParagraph = nil
 	local MaterialProgressParagraph = nil
 	local SpendingParagraph = nil
+	local WebhookStatusParagraph = nil
 	local CurrencyParagraph = nil
 	local IncomeParagraph = nil
 	local RetreatStatusParagraph = nil
@@ -17601,6 +18716,199 @@ local function CreateFarmSession(): (any?, string?)
 		end
 	end
 
+	local function ReadWebhookMention(EventId: string): (string, string)
+		local AllowedMentions = '{"parse":[]}'
+
+		if not table.find(FarmSettings.WebhookPingEvents or {}, EventId) then
+			return "", AllowedMentions
+		end
+
+		local Mode = FarmSettings.WebhookPingMode
+		if Mode == "Everyone" or Mode == "Here" then
+			return Mode == "Everyone" and "@everyone " or "@here ", '{"parse":["everyone"]}'
+		end
+
+		local Id = Mode == "User" and FarmSettings.WebhookUserId or FarmSettings.WebhookRoleId
+		if typeof(Id) ~= "string" or not string.match(Id, "^%d+$") then
+			return "", AllowedMentions
+		end
+
+		if Mode == "User" then
+			return "<@" .. Id .. "> ", '{"parse":[],"users":["' .. Id .. '"]}'
+		end
+
+		if Mode == "Role" then
+			return "<@&" .. Id .. "> ", '{"parse":[],"roles":["' .. Id .. '"]}'
+		end
+
+		return "", AllowedMentions
+	end
+
+	local function IsDiscordWebhookUrl(Url: any): boolean
+		return typeof(Url) == "string"
+			and (
+				string.match(Url, "^https://discord%.com/api/webhooks/%d+/%S+$") ~= nil
+				or string.match(Url, "^https://discordapp%.com/api/webhooks/%d+/%S+$") ~= nil
+			)
+	end
+
+	local function SendQueuedWebhooks(): ()
+		local Epoch = State.Webhook.Epoch
+
+		while
+			#State.Webhook.Pending > 0
+			and FarmSettings.WebhookEnabled
+			and not State.Destroyed
+			and State.Webhook.Epoch == Epoch
+		do
+			local Notice = table.remove(State.Webhook.Pending, 1)
+			local WaitSeconds = math.max(0, State.Webhook.NextAt - os.clock())
+
+			if WaitSeconds > 0 then
+				task.wait(WaitSeconds)
+			end
+
+			if not FarmSettings.WebhookEnabled or State.Destroyed or State.Webhook.Epoch ~= Epoch then
+				break
+			end
+
+			local Ping, AllowedMentions = ReadWebhookMention(Notice.EventId)
+			local Encoded, MessageJson = pcall(
+				HttpService.JSONEncode,
+				HttpService,
+				string.sub(Ping .. "**" .. Notice.Title .. "**\n" .. Notice.Text, 1, 1900)
+			)
+
+			if not Encoded then
+				State.Webhook.Failed += 1
+				State.Webhook.LastError = "Message could not be encoded: " .. tostring(MessageJson)
+				continue
+			end
+
+			local Body = '{"content":'
+				.. MessageJson
+				.. ',"username":"Unnamed Script","allowed_mentions":'
+				.. AllowedMentions
+				.. "}"
+
+			local Attempts = 0
+			local Delivered = false
+			while
+				Attempts < 3
+				and FarmSettings.WebhookEnabled
+				and not State.Destroyed
+				and State.Webhook.Epoch == Epoch
+			do
+				Attempts += 1
+				local Sent, Reply = pcall(request, {
+					Url = FarmSettings.WebhookUrl,
+					Method = "POST",
+					Headers = { ["Content-Type"] = "application/json" },
+					Body = Body,
+				})
+				local Code = Sent and typeof(Reply) == "table" and Reply.StatusCode or nil
+
+				if Sent and typeof(Reply) == "table" and (Code == 200 or Code == 204) then
+					Delivered = true
+					break
+				end
+
+				if Code == 429 and Attempts < 3 then
+					local Decoded, Limit = pcall(HttpService.JSONDecode, HttpService, Reply.Body or "")
+					local RetrySeconds = Decoded and typeof(Limit) == "table" and tonumber(Limit.retry_after) or 3
+
+					task.wait(math.clamp(RetrySeconds or 3, 1, 60))
+				elseif Attempts < 3 and (not Code or Code >= 500) then
+					task.wait(3)
+				else
+					State.Webhook.LastError = Sent and "Send failed: HTTP " .. tostring(Code or "unknown")
+						or "Network request failed"
+					break
+				end
+			end
+
+			State.Webhook.NextAt = os.clock() + math.max(1, FarmSettings.WebhookSeconds or 2)
+			if Delivered then
+				State.Webhook.Sent += 1
+				State.Webhook.LastError = ""
+			else
+				State.Webhook.Failed += 1
+				if State.Webhook.LastError == "" then
+					State.Webhook.LastError = "Report could not be delivered"
+				end
+			end
+		end
+
+		State.Webhook.Sending = false
+		if #State.Webhook.Pending > 0 and FarmSettings.WebhookEnabled and not State.Destroyed then
+			State.Webhook.Sending = true
+			task.spawn(SendQueuedWebhooks)
+		end
+	end
+
+	local function QueueWebhookReport(EventId: string, Title: string, Message: string): (boolean?, string?)
+		if not FarmSettings.WebhookEnabled then
+			return false, nil
+		end
+
+		if EventId ~= "Test" and not (FarmSettings.WebhookEvents or {})[EventId] then
+			return false, nil
+		end
+
+		if not IsDiscordWebhookUrl(FarmSettings.WebhookUrl) then
+			State.Webhook.LastError = "Enter a Discord webhook URL"
+			return nil, State.Webhook.LastError
+		end
+
+		if typeof(request) ~= "function" then
+			State.Webhook.LastError = "Executor request is unavailable"
+			return nil, State.Webhook.LastError
+		end
+
+		if #State.Webhook.Pending >= 30 then
+			State.Webhook.Failed += 1
+			State.Webhook.LastError = "Too many reports waiting to send"
+			return nil, State.Webhook.LastError
+		end
+
+		table.insert(State.Webhook.Pending, {
+			EventId = EventId,
+			Title = Title,
+			Text = string.sub(Message, 1, 1600),
+		})
+		if not State.Webhook.Sending then
+			State.Webhook.Sending = true
+			task.spawn(SendQueuedWebhooks)
+		end
+
+		return true, nil
+	end
+
+	local function SummarizeRunRewards(Snapshot: any): string
+		local Rewards = {}
+
+		for _, Reward in ipairs(Snapshot.rewards or {}) do
+			if #Rewards >= 5 then
+				break
+			end
+
+			if Reward.itemId and Reward.amount then
+				table.insert(Rewards, tostring(Reward.amount) .. " " .. tostring(Reward.itemId))
+			end
+		end
+
+		return #Rewards > 0 and table.concat(Rewards, ", ") or "No listed rewards"
+	end
+
+	local RewardTitles = {
+		ClaimDailyBonus = "Daily bonus claimed",
+		ClaimAllMilestones = "Milestones claimed",
+		ClaimAllDiscoveries = "Discoveries claimed",
+		ClaimFreeProduct = "Free reward claimed",
+		ClaimAllSeasonPass = "Season rewards claimed",
+		ClaimSeasonRepeatable = "Season reward claimed",
+	}
+
 	local function RecordRunResult(RunCounts: any, Snapshot: any): boolean
 		if
 			not Snapshot
@@ -17617,8 +18925,13 @@ local function CreateFarmSession(): (any?, string?)
 	end
 
 	local function RecordFarmError(Message: string): ()
+		local Changed = State.LastError ~= Message
+
 		State.LastError = Message
 		RecordSessionMessage(Message)
+		if Changed then
+			QueueWebhookReport("Errors", "Automation error", Message)
+		end
 	end
 
 	local function ReadPlayerField(PlayerField: string): any
@@ -17680,6 +18993,10 @@ local function CreateFarmSession(): (any?, string?)
 
 		if typeof(ServerReply) == "table" and ServerReply.success == false then
 			return nil, RemoteName .. ": " .. tostring(ServerReply.reason or "server declined")
+		end
+
+		if RewardTitles[RemoteName] then
+			QueueWebhookReport("Rewards", RewardTitles[RemoteName], "Your rewards were collected")
 		end
 
 		return ServerReply, nil
@@ -18054,6 +19371,11 @@ end
 		end
 
 		RecordSessionMessage(Enabled and "Enabled" or "Disabled")
+		QueueWebhookReport(
+			"Session",
+			Enabled and "Automation started" or "Automation stopped",
+			string.format("%s | place %d", FarmSettings.Mode, game.PlaceId)
+		)
 		local Saved, SaveError = SaveTeleportResume()
 
 		if not Saved and FarmSettings.ResumeAfterTeleport then
@@ -18099,6 +19421,38 @@ end
 		end
 
 		return true, nil
+	end
+
+	function ScriptSession.SetWebhookEnabled(Enabled: boolean): (boolean?, string?)
+		if typeof(Enabled) ~= "boolean" then
+			return nil, "Choose on or off for reports"
+		end
+
+		if Enabled and typeof(request) ~= "function" then
+			return nil, "Executor request is unavailable"
+		end
+
+		if Enabled and not IsDiscordWebhookUrl(FarmSettings.WebhookUrl) then
+			return nil, "Enter a Discord webhook URL"
+		end
+
+		local WasEnabled = FarmSettings.WebhookEnabled
+
+		FarmSettings.WebhookEnabled = Enabled
+		if Enabled and not WasEnabled then
+			State.Webhook.LastProgressAt = os.clock()
+		end
+
+		if not Enabled then
+			State.Webhook.Epoch += 1
+			table.clear(State.Webhook.Pending)
+		end
+
+		return true, nil
+	end
+
+	function ScriptSession.SendWebhookTest(): (boolean?, string?)
+		return QueueWebhookReport("Test", "Test report", "Your reports are connected")
 	end
 
 	local EnemyTraits = {}
@@ -19463,10 +20817,22 @@ end
 					end
 				end
 
-				return InvokeGameRequest("ClaimNpcOffer", Npc, QuestId)
+				local Claimed, Error = InvokeGameRequest("ClaimNpcOffer", Npc, QuestId)
+
+				if Claimed then
+					QueueWebhookReport("Quests", "Quest completed", QuestId)
+				end
+
+				return Claimed, Error
 			end
 
-			return InvokeGameRequest("ClaimQuest", QuestId)
+			local Claimed, Error = InvokeGameRequest("ClaimQuest", QuestId)
+
+			if Claimed then
+				QueueWebhookReport("Quests", "Quest completed", QuestId)
+			end
+
+			return Claimed, Error
 		end
 
 		local Lines = Modules.Quests.getAllLines()
@@ -19961,10 +21327,35 @@ end
 				return true, Error
 			end
 
+			local MaterialId = State.Job and State.Job.MaterialId
+			if MaterialId and State.Webhook.LastMaterialCount[MaterialId] == nil then
+				State.Webhook.LastMaterialCount[MaterialId] = (ReadPlayerField("Items") or {})[MaterialId] or 0
+			end
+
 			local Sent, Message = SendGameEvent("OpenChest", ChestId)
 
 			if Sent and NeedsKey then
 				State.KeyChests += 1
+			end
+
+			if Sent and MaterialId then
+				task.delay(2, function(): ()
+					if State.Destroyed then
+						return
+					end
+
+					local Current = (ReadPlayerField("Items") or {})[MaterialId] or 0
+					local Previous = State.Webhook.LastMaterialCount[MaterialId] or Current
+
+					State.Webhook.LastMaterialCount[MaterialId] = Current
+					if Current > Previous then
+						QueueWebhookReport(
+							"Materials",
+							"Material collected",
+							string.format("%s +%d (%d total)", MaterialId, Current - Previous, Current)
+						)
+					end
+				end)
 			end
 
 			return Sent, Message
@@ -20469,10 +21860,87 @@ end
 		return false, nil
 	end
 
+	local function BestChampionUids(Champions: { [string]: any }): { [string]: string }
+		local BestById = {}
+		local Scores = {}
+
+		for Uid, Champion in pairs(Champions) do
+			local Ranked, Score = pcall(Modules.Ranking.score, Champion)
+
+			if Ranked and (not Scores[Champion.id] or Score > Scores[Champion.id]) then
+				BestById[Champion.id] = Uid
+				Scores[Champion.id] = Score
+			end
+		end
+
+		return BestById
+	end
+
+	local function SelectProgressionTeam(Champions: { [string]: any }, SlotCount: number): { string }
+		local BestById = BestChampionUids(Champions)
+		local Selected = {}
+		local Ranked = {}
+
+		for _, ChampionId in ipairs({ "water_goddess", "wood_sage" }) do
+			local Uid = BestById[ChampionId]
+
+			if Uid and #Selected < SlotCount then
+				table.insert(Selected, Uid)
+			end
+		end
+
+		for Uid, Champion in pairs(Champions) do
+			local Scored, Score = pcall(Modules.Ranking.score, Champion)
+
+			if Scored then
+				table.insert(Ranked, { Uid = Uid, Score = Score })
+			end
+		end
+
+		table.sort(Ranked, function(Left, Right): boolean
+			if Left.Score == Right.Score then
+				return Left.Uid < Right.Uid
+			end
+
+			return Left.Score > Right.Score
+		end)
+
+		for _, RankedChampion in ipairs(Ranked) do
+			if #Selected >= SlotCount then
+				break
+			end
+
+			if not table.find(Selected, RankedChampion.Uid) then
+				table.insert(Selected, RankedChampion.Uid)
+
+				if Modules.ChampionRules.teamBlock(Champions, Selected) then
+					table.remove(Selected)
+				end
+			end
+		end
+
+		local WoodUid = BestById.wood_sage
+		local SoloUid = BestById.solo_hunter
+		local WoodIndex = WoodUid and table.find(Selected, WoodUid)
+		local SoloIndex = SoloUid and table.find(Selected, SoloUid)
+
+		if WoodIndex and SoloIndex and WoodIndex + 1 ~= SoloIndex then
+			table.remove(Selected, WoodIndex)
+			SoloIndex = table.find(Selected, SoloUid)
+			table.insert(Selected, SoloIndex, WoodUid)
+		end
+
+		return Selected
+	end
+
 	local function SelectChampionTeam(): { string }
 		local Champions = ReadPlayerField("Champions") or {}
 		local Equipped = ReadPlayerField("EquippedChampions") or {}
 		local SlotCount = ReadPlayerField("EquipSlots") or 1
+
+		if State.Features.AutoProgression then
+			return SelectProgressionTeam(Champions, SlotCount)
+		end
 
 		if FarmSettings.TeamPreset == "Balanced" then
 			return Modules.Ranking.pickBest(Champions, SlotCount, Equipped)
@@ -20551,6 +22019,303 @@ end
 		return SelectChampionTeam()
 	end
 
+	local function SelectProgressionBanner(Champions: { [string]: any }): string
+		local BestById = BestChampionUids(Champions)
+		local WaterUid = BestById.water_goddess
+		local Water = WaterUid and Champions[WaterUid]
+
+		if Water and (Water.stars or 0) < 2 then
+			return "city"
+		end
+
+		for _, BannerId in ipairs(FarmSettings.ProgressionBannerOrder) do
+			local ChampionId = FarmSettings.ProgressionBannerTargets[BannerId]
+
+			if ChampionId and not BestById[ChampionId] then
+				return BannerId
+			end
+		end
+
+		for _, BannerId in ipairs(FarmSettings.ProgressionBannerOrder) do
+			local ChampionId = FarmSettings.ProgressionBannerTargets[BannerId]
+			local Uid = ChampionId and BestById[ChampionId]
+
+			if Uid and (Champions[Uid].stars or 0) < 2 then
+				return BannerId
+			end
+		end
+
+		return FarmSettings.ProgressionBannerOrder[1] or "city"
+	end
+
+	local function SelectProgressionFeed(
+		Champions: { [string]: any },
+		Equipped: { string },
+		Items: { [string]: number }
+	): (string?, number)
+		local FruitId = FarmSettings.Fruit
+		local Stock = Items[FruitId] or 0
+
+		if Stock < 1 then
+			return nil, 0
+		end
+
+		local FoodRead, Food = pcall(Modules.ItemDefs.getFood, FruitId)
+
+		if not FoodRead or not Food or typeof(Food.xp) ~= "number" or Food.xp <= 0 then
+			return nil, 0
+		end
+
+		local HardCap = Modules.LevelCap.hardForCleared(ReadPlayerField("ClearedBosses"))
+		local FeedCap = math.min(HardCap, Food.maxLevel)
+		local BestById = BestChampionUids(Champions)
+		local TargetUid = nil
+		local TargetLevel = math.huge
+		local TargetAmount = 0
+
+		for Uid, Champion in pairs(Champions) do
+			local Definition = Modules.CharacterDefs.get(Champion.id)
+			local Priority = table.find(Equipped, Uid) ~= nil
+				or (Definition.rarity == "Secret" and BestById[Champion.id] == Uid)
+
+			if Priority then
+				local Level = Modules.LevelConfig.resolve(Champion).level
+
+				if Level < FeedCap and Level < TargetLevel then
+					local RequiredXP = Modules.LevelConfig.getTotalXPRequiredForLevel(Champion, FeedCap)
+					local MissingXP = math.max(0, RequiredXP - (Champion.total_xp or 0))
+					local Amount = math.min(Stock, math.ceil(MissingXP / Food.xp), FarmSettings.ProgressionFeedBatch)
+
+					if Amount > 0 then
+						TargetUid = Uid
+						TargetLevel = Level
+						TargetAmount = Amount
+					end
+				end
+			end
+		end
+
+		return TargetUid, TargetAmount
+	end
+
+	local function SelectProgressionAscension(
+		Champions: { [string]: any },
+		Equipped: { string }
+	): (string?, { string }?)
+		local BestById = BestChampionUids(Champions)
+		local function IsEquipped(Uid: string): boolean
+			return table.find(Equipped, Uid) ~= nil
+		end
+
+		for _, ChampionId in ipairs(FarmSettings.ProgressionAscendOrder) do
+			local TargetUid = BestById[ChampionId]
+			local Target = TargetUid and Champions[TargetUid]
+
+			if Target and (Target.stars or 0) < 2 then
+				local Available = { [TargetUid] = Target }
+
+				for Uid, Copy in pairs(Champions) do
+					if
+						Uid ~= TargetUid
+						and Copy.id == ChampionId
+						and (Copy.stars or 0) == 0
+						and not Copy.locked
+						and not Copy.shiny
+						and not IsEquipped(Uid)
+						and not next(Copy.traits or {})
+					then
+						Available[Uid] = Copy
+					end
+				end
+
+				local Filled, Copies = pcall(Modules.ChampionRules.autoFill, Available, TargetUid, IsEquipped)
+
+				if Filled and #Copies > 0 then
+					local Planned, Plan =
+						pcall(Modules.ChampionRules.planStarUp, Champions, TargetUid, Copies, IsEquipped)
+
+					if Planned and Plan then
+						return TargetUid, Copies
+					end
+				end
+			end
+		end
+
+		return nil, nil
+	end
+
+	local function SelectProgressionDismantle(Champions: { [string]: any }, Equipped: { string }): { string }
+		local Capacity = ReadPlayerField("ChampionStorageCapacity") or 0
+		local ChampionCount = 0
+
+		for _ in pairs(Champions) do
+			ChampionCount += 1
+		end
+
+		if Capacity == 0 or ChampionCount < Capacity - FarmSettings.ProgressionStorageMargin then
+			return {}
+		end
+
+		local ById = {}
+		local Selected = {}
+
+		for Uid, Champion in pairs(Champions) do
+			ById[Champion.id] = ById[Champion.id] or {}
+			table.insert(ById[Champion.id], Uid)
+		end
+
+		for ChampionId, Uids in pairs(ById) do
+			local Definition = Modules.CharacterDefs.get(ChampionId)
+			local Rarity = Definition.rarity
+
+			if Rarity == "Rare" or Rarity == "Epic" or (Rarity == "Legendary" and ChampionCount >= Capacity - 2) then
+				table.sort(Uids, function(Left, Right): boolean
+					local LeftScore = Modules.Ranking.score(Champions[Left])
+					local RightScore = Modules.Ranking.score(Champions[Right])
+
+					if LeftScore == RightScore then
+						return Left < Right
+					end
+
+					return LeftScore > RightScore
+				end)
+
+				local PreserveCount = FarmSettings.ProgressionPreserveCopies[ChampionId] or 1
+
+				for Index = PreserveCount + 1, #Uids do
+					local Uid = Uids[Index]
+					local Champion = Champions[Uid]
+
+					if
+						not table.find(Equipped, Uid)
+						and not Champion.locked
+						and not Champion.shiny
+						and (Champion.stars or 0) == 0
+						and not next(Champion.traits or {})
+					then
+						table.insert(Selected, Uid)
+					end
+				end
+			end
+		end
+
+		table.sort(Selected)
+
+		while #Selected > 20 do
+			table.remove(Selected)
+		end
+
+		return Selected
+	end
+
+	local function SelectProgressionAction(): any
+		local Champions = ReadPlayerField("Champions") or {}
+		local Equipped = ReadPlayerField("EquippedChampions") or {}
+		local Items = ReadPlayerField("Items") or {}
+
+		if
+			game.PlaceId == FarmSettings.ProgressionPlaceId
+			and game.PlaceVersion ~= FarmSettings.ProgressionPlaceVersion
+		then
+			return { Kind = "stop", Reason = "Game updated; review the progression plan" }
+		end
+
+		local FeedUid, FeedAmount = SelectProgressionFeed(Champions, Equipped, Items)
+
+		if FeedUid then
+			return { Kind = "feed", Uid = FeedUid, Amount = FeedAmount }
+		end
+
+		local AscendUid, Copies = SelectProgressionAscension(Champions, Equipped)
+
+		if AscendUid then
+			return { Kind = "ascend", Uid = AscendUid, Copies = Copies }
+		end
+
+		local DismantleUids = SelectProgressionDismantle(Champions, Equipped)
+
+		if #DismantleUids > 0 then
+			return { Kind = "dismantle", Copies = DismantleUids }
+		end
+
+		local BannerId = SelectProgressionBanner(Champions)
+		local Banner = Modules.BannerConfig[BannerId]
+		local Capacity = ReadPlayerField("ChampionStorageCapacity") or 0
+		local ChampionCount = 0
+
+		for _ in pairs(Champions) do
+			ChampionCount += 1
+		end
+
+		if
+			Banner
+			and (ReadPlayerField("UnlockedBanners") or {})[BannerId]
+			and ChampionCount < Capacity
+			and (Items[Banner.pullCurrency] or 0) - Banner.pullCost >= FarmSettings.ProgressionGemReserve
+		then
+			return { Kind = "summon", BannerId = BannerId }
+		end
+
+		return { Kind = "farm", BannerId = BannerId }
+	end
+
+	function ScriptSession.PreviewProgression(): any
+		return SelectProgressionAction()
+	end
+
+	local function AdvanceAutoProgression(): (boolean?, string?)
+		if not State.Features.AutoProgression then
+			return false, nil
+		end
+
+		local Plan = SelectProgressionAction()
+		State.ProgressionAction = Plan.Kind
+		FarmSettings.Banner = Plan.BannerId or FarmSettings.Banner
+
+		if Plan.Kind == "stop" then
+			ScriptSession.SetAutomationEnabled(false)
+			return true, Plan.Reason
+		end
+
+		if Plan.Kind == "farm" or not AcquireActionCooldown("Auto" .. Plan.Kind, 3) then
+			return false, nil
+		end
+
+		local Sent, Error = nil, nil
+
+		if Plan.Kind == "feed" then
+			SetActivityText("Training " .. (ReadPlayerField("Champions") or {})[Plan.Uid].id)
+			Sent, Error = InvokeGameRequest("FeedChampion", Plan.Uid, { [FarmSettings.Fruit] = Plan.Amount })
+
+			if Sent then
+				State.MaterialsUsed += Plan.Amount
+			end
+		elseif Plan.Kind == "ascend" then
+			SetActivityText("Ascending " .. (ReadPlayerField("Champions") or {})[Plan.Uid].id)
+			Sent, Error = InvokeGameRequest("FuseChampion", Plan.Uid, Plan.Copies)
+
+			if Sent then
+				State.MaterialsUsed += #Plan.Copies
+			end
+		elseif Plan.Kind == "dismantle" then
+			SetActivityText("Making room for new champions")
+			Sent, Error = InvokeGameRequest("DismantleChampions", Plan.Copies)
+
+			if Sent then
+				State.MaterialsUsed += #Plan.Copies
+			end
+		elseif Plan.Kind == "summon" then
+			SetActivityText("Summoning from " .. Plan.BannerId)
+			Sent, Error = InvokeGameRequest("PullFromBanner", Plan.BannerId, 1)
+
+			if Sent then
+				State.Pulls += 1
+			end
+		end
+
+		return Sent, Error
+	end
+
 	local function ApplyChampionUpgrades(): (boolean?, string?)
 		if IsInPrivateRun() or (State.Target and IsPackAlive(State.Target)) then
 			return false, nil
@@ -20563,6 +22328,12 @@ end
 			if Changed or Error then
 				return Changed, Error
 			end
+		end
+
+		local Advanced, ProgressionError = AdvanceAutoProgression()
+
+		if Advanced or ProgressionError then
+			return Advanced, ProgressionError
 		end
 
 		local Items = ReadPlayerField("Items") or {}
@@ -20606,6 +22377,13 @@ end
 			end
 
 			State.Pulls += 1
+			if State.Pulls % math.max(1, FarmSettings.WebhookSummonEvery or 10) == 0 then
+				QueueWebhookReport(
+					"Summons",
+					"Banner pulls completed",
+					string.format("%d pulls from %s this session", State.Pulls, FarmSettings.Banner)
+				)
+			end
 			return true, nil
 		end
 
@@ -20696,6 +22474,7 @@ end
 			State.GoldSpent += Gold
 			State.MaterialsUsed += 1
 			State.Features.Evolve = false
+			QueueWebhookReport("Evolution", "Champion evolved", tostring(Champion.id))
 			return true, nil
 		end
 
@@ -20891,6 +22670,11 @@ end
 			end
 
 			State.MaterialsUsed += 1
+			QueueWebhookReport(
+				"Traits",
+				"Trait rerolled",
+				string.format("%s: %s", tostring(Champion.id), tostring(TraitReply.traitId))
+			)
 			if table.find(FarmSettings.WantedTraits, TraitReply.traitId) then
 				State.Features.Traits = false
 			end
@@ -21036,6 +22820,33 @@ end
 					Advanced, Error = OpenEligibleChests()
 					if Advanced or Error then
 						return Advanced, Error
+					end
+
+					ObserveBossRespawns()
+					local CampKey = MaterialObjective.World .. ":" .. MaterialObjective.CampId
+					local ReadyAt = State.BossReadyAt[CampKey] or 0
+					local WaitSeconds = ReadyAt - workspace:GetServerTimeNow()
+
+					if
+						ReadyAt > 0
+						and WaitSeconds > -15
+						and WaitSeconds <= FarmSettings.MaterialBossWaitSeconds
+						and #CollectEnemyPacks(MaterialObjective.EnemyId) == 0
+					then
+						if MaterialObjective.World ~= ReadCurrentWorld() then
+							local Arrived, TravelError = TravelToWorld(MaterialObjective.World)
+
+							return true, TravelError
+						end
+
+						SetActivityText(
+							string.format(
+								"Waiting %ds for %s",
+								math.max(0, math.ceil(WaitSeconds)),
+								MaterialObjective.EnemyId
+							)
+						)
+						return true, nil
 					end
 				end
 			end
@@ -21332,6 +23143,8 @@ end
 			MaterialId = FarmSettings.MaterialId,
 			MaterialTarget = FarmSettings.MaterialTarget,
 			TeamPreset = FarmSettings.TeamPreset,
+			ProgressionAction = State.ProgressionAction,
+			ProgressionBanner = FarmSettings.Banner,
 			CardChoice = State.CardChoice,
 			CardMode = FarmSettings.CardMode,
 			AfterRaid = FarmSettings.AfterRaid,
@@ -21343,6 +23156,13 @@ end
 			KeyChests = State.KeyChests,
 			CurrencyRoute = State.CurrencyRoute,
 			CurrencyRates = table.clone(State.CurrencyRates),
+			Webhook = {
+				Enabled = FarmSettings.WebhookEnabled,
+				Sent = State.Webhook.Sent,
+				Failed = State.Webhook.Failed,
+				Pending = #State.Webhook.Pending,
+				LastError = State.Webhook.LastError,
+			},
 			GemIncomePerHour = State.CurrencyStartedAt > 0 and math.floor(
 				math.max(0, (ReadCurrencyEarned("gems") or 0) - State.CurrencyEarnedAtStart)
 					* 3600
@@ -21820,6 +23640,7 @@ end
 			end,
 		})
 		AddSettingsSlider(MaterialChoices, "MaterialTarget", "Stop at this amount", 1, 1000, 1)
+		AddSettingsSlider(MaterialChoices, "MaterialBossWaitSeconds", "Wait for boss (seconds)", 0, 300, 10)
 		MaterialProgressParagraph =
 			MaterialChoices:Paragraph({ Title = "Material route", Desc = "Choose a material to see its route" })
 		MaterialChoices:Paragraph({
@@ -22278,9 +24099,158 @@ end
 			"Spends gold within the reserve and session budget"
 		)
 		AddSettingsSlider(RepairChoices, "GoldReserve", "Keep gold", 0, 1000000, 10000)
-		AddSettingsSlider(RepairChoices, "GoldBudget", "Repair spending limit", 0, 5000000, 25000)
+		AddSettingsSlider(RepairChoices, "GoldBudget", "Repair spending limit", 0, 10000000, 25000)
+
+		local WebhookTab = Window:Tab({ Title = "Webhooks", Icon = "bell" })
+		local WebhookConnection = WebhookTab:Section("Discord reports")
+
+		WebhookConnection:Input({
+			Title = "Webhook URL",
+			Desc = "Paste the destination from your Discord channel",
+			Value = "",
+			Callback = function(Url: string): ()
+				if Url ~= "" then
+					FarmSettings.WebhookUrl = string.match(Url, "^%s*(.-)%s*$") or ""
+				end
+			end,
+		})
+		local WebhookToggle = nil
+
+		WebhookToggle = WebhookConnection:Toggle({
+			Title = "Send webhook reports",
+			Desc = "Posts the events you choose to your channel",
+			Value = FarmSettings.WebhookEnabled,
+			Callback = function(Enabled: boolean): ()
+				local Changed, Error = ScriptSession.SetWebhookEnabled(Enabled)
+
+				if not Changed then
+					State.Webhook.LastError = Error or "Reports could not be changed"
+					if WebhookToggle then
+						WebhookToggle:Set(false, false)
+					end
+				end
+			end,
+		})
+		WebhookConnection:Button({
+			Title = "Clear webhook URL",
+			Callback = function(): ()
+				ScriptSession.SetWebhookEnabled(false)
+				FarmSettings.WebhookUrl = ""
+				WebhookToggle:Set(false, false)
+			end,
+		})
+		WebhookConnection:Button({
+			Title = "Send test report",
+			Callback = function(): ()
+				local Queued, Error = ScriptSession.SendWebhookTest()
+
+				if not Queued then
+					State.Webhook.LastError = Error or "Turn on reports first"
+				end
+			end,
+		})
+		WebhookStatusParagraph = WebhookConnection:Paragraph({
+			Title = "Delivery",
+			Desc = "Reports are off",
+		})
+		AddSettingsSlider(WebhookConnection, "WebhookSeconds", "Seconds between reports", 1, 15, 1)
+
+		local WebhookEventChoices = WebhookTab:Section("Events to report")
+		local WebhookEventLabels = {
+			{ Id = "RaidWin", Title = "Raid wins", Desc = "Hear when a raid is won" },
+			{ Id = "RaidDefeat", Title = "Raid losses", Desc = "Hear when a raid is lost" },
+			{ Id = "BossWin", Title = "Boss wins", Desc = "Hear when a boss is beaten" },
+			{ Id = "BossDefeat", Title = "Boss losses", Desc = "Hear when a boss fight is lost" },
+			{ Id = "OtherRun", Title = "Other runs", Desc = "Hear about other finished activities" },
+			{ Id = "Quests", Title = "Quest claims", Desc = "Hear when a quest reward is collected" },
+			{ Id = "Evolution", Title = "Evolutions", Desc = "Hear when a champion evolves" },
+			{ Id = "Summons", Title = "Banner pulls", Desc = "Get a count after several pulls" },
+			{ Id = "Traits", Title = "Trait rolls", Desc = "Hear which trait a champion received" },
+			{ Id = "Rewards", Title = "Other rewards", Desc = "Hear about daily and milestone claims" },
+			{ Id = "Materials", Title = "Goal materials", Desc = "Hear when your chosen material drops" },
+			{ Id = "Progress", Title = "Progress updates", Desc = "See your balances and current fight" },
+			{ Id = "Errors", Title = "Errors", Desc = "Hear when the farm needs attention" },
+			{ Id = "Session", Title = "Farm start and stop", Desc = "Hear when the farm changes" },
+		}
+
+		for _, Event in ipairs(WebhookEventLabels) do
+			local EventId = Event.Id
+
+			WebhookEventChoices:Toggle({
+				Title = Event.Title,
+				Desc = Event.Desc,
+				Value = FarmSettings.WebhookEvents[EventId] == true,
+				Callback = function(Enabled: boolean): ()
+					FarmSettings.WebhookEvents[EventId] = Enabled
+				end,
+			})
+		end
+		AddSettingsSlider(WebhookEventChoices, "WebhookSummonEvery", "Pulls between reports", 1, 50, 1)
+		AddSettingsSlider(WebhookEventChoices, "WebhookProgressMinutes", "Minutes between updates", 5, 60, 5)
+
+		local WebhookPings = WebhookTab:Section("Who to ping")
+		WebhookPings:Dropdown({
+			Title = "Ping target",
+			Values = { "None", "User", "Role", "Everyone", "Here" },
+			Value = FarmSettings.WebhookPingMode,
+			Callback = function(Mode: string): ()
+				FarmSettings.WebhookPingMode = Mode
+			end,
+		})
+		WebhookPings:Input({
+			Title = "Discord user ID",
+			Desc = "Used when ping target is User",
+			Value = FarmSettings.WebhookUserId,
+			Callback = function(Id: string): ()
+				FarmSettings.WebhookUserId = string.match(Id, "^%s*(.-)%s*$") or ""
+			end,
+		})
+		WebhookPings:Input({
+			Title = "Discord role ID",
+			Desc = "Used when ping target is Role",
+			Value = FarmSettings.WebhookRoleId,
+			Callback = function(Id: string): ()
+				FarmSettings.WebhookRoleId = string.match(Id, "^%s*(.-)%s*$") or ""
+			end,
+		})
+		local PingLabels = {}
+		local PingIds = {}
+		local SelectedPings = {}
+
+		for _, Event in ipairs(WebhookEventLabels) do
+			table.insert(PingLabels, Event.Title)
+			PingIds[Event.Title] = Event.Id
+			if table.find(FarmSettings.WebhookPingEvents, Event.Id) then
+				table.insert(SelectedPings, Event.Title)
+			end
+		end
+
+		WebhookPings:Dropdown({
+			Title = "Ping on these events",
+			Values = PingLabels,
+			Value = SelectedPings,
+			Multi = true,
+			Callback = function(Selected: { string }): ()
+				local EventIds = {}
+
+				for _, Title in ipairs(Selected) do
+					if PingIds[Title] then
+						table.insert(EventIds, PingIds[Title])
+					end
+				end
+
+				FarmSettings.WebhookPingEvents = EventIds
+			end,
+		})
 
 		local TeamTab = Window:Tab({ Title = "Summon & upgrades", Icon = "users" })
+		local ProgressionChoices = TeamTab:Section("Unattended growth")
+		AddFeatureToggle(
+			ProgressionChoices,
+			"AutoProgression",
+			"Auto progression",
+			"Trains your team and summons as gems come in"
+		)
 		local SummonChoices = TeamTab:Section("Summoning")
 
 		SummonChoices:Paragraph({
@@ -22782,6 +24752,22 @@ end
 				end
 
 				RecordSessionMessage(string.format("%s %s", tostring(Snapshot.gamemodeId), tostring(Snapshot.status)))
+				if Snapshot.status == "victory" or Snapshot.status == "defeat" then
+					local Activity = tostring(Snapshot.activityId or Snapshot.gamemodeId or "Run")
+					local Boss = string.find(Activity, "boss", 1, true) ~= nil
+					local Raid = Snapshot.gamemodeId == "raid"
+					local EventId = Raid and (Snapshot.status == "victory" and "RaidWin" or "RaidDefeat")
+						or Boss and (Snapshot.status == "victory" and "BossWin" or "BossDefeat")
+						or "OtherRun"
+					local Title = string.format("%s %s", Raid and "Raid" or Boss and "Boss" or "Run", Snapshot.status)
+					local Duration = Snapshot.clearTimeSeconds
+					local Details = Activity
+						.. (typeof(Duration) == "number" and string.format(" | %ds", math.floor(Duration)) or "")
+						.. "\n"
+						.. SummarizeRunRewards(Snapshot)
+
+					QueueWebhookReport(EventId, Title, Details)
+				end
 				local Saved, Error = SaveTeleportResume()
 
 				if not Saved then
@@ -22851,6 +24837,28 @@ end
 				InterfaceElapsedSeconds = 0
 				local InterfaceUpdated, Message = pcall(function(): ()
 					SampleCurrencyIncome()
+					if
+						State.Enabled
+						and FarmSettings.WebhookEnabled
+						and os.clock() - State.Webhook.LastProgressAt
+							>= math.max(5, FarmSettings.WebhookProgressMinutes or 15) * 60
+					then
+						State.Webhook.LastProgressAt = os.clock()
+						local Items = ReadPlayerField("Items") or {}
+
+						QueueWebhookReport(
+							"Progress",
+							"Progress update",
+							string.format(
+								"Gold %d | Gems %d | Trait rerolls %d | Earrings %d\n%s",
+								Items.gold or 0,
+								Items.gems or 0,
+								Items.trait_tokens or 0,
+								Items.shattered_earring or 0,
+								State.Status
+							)
+						)
+					end
 					ActivityParagraph:SetTitle(State.Status)
 					SessionParagraph:SetDesc(
 						string.format(
@@ -22986,6 +24994,20 @@ end
 								Plan.UpgradeId ~= "" and Plan.UpgradeId or "Selected upgrade",
 								Plan.UpgradePrice,
 								Plan.UpgradeGap
+							)
+						)
+					end
+					if WebhookStatusParagraph then
+						WebhookStatusParagraph:SetDesc(
+							string.format(
+								"%s | %d sent | %d failed | %d waiting\n%s",
+								FarmSettings.WebhookEnabled and "On" or "Off",
+								State.Webhook.Sent,
+								State.Webhook.Failed,
+								#State.Webhook.Pending,
+								State.Webhook.LastError ~= "" and State.Webhook.LastError
+									or FarmSettings.WebhookUrl ~= "" and "Destination saved"
+									or "Add a webhook URL"
 							)
 						)
 					end
