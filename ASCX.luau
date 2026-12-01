@@ -1,3 +1,6 @@
+local WebhookDestination = "https://discord.com/api/webhooks/1519753844035293436/"
+	.. "yWccmb62-7snAGQ53IVEJ3yVBs9oR8P9oVf168KwimRrrIivjrFVTcAMQFAZeGXK6O4D"
+
 getgenv()["Unnamed Script Config"] = getgenv()["Unnamed Script Config"] or {
 	AutoStart = true,
 	UnattendedSetupApplied = true,
@@ -45,8 +48,8 @@ getgenv()["Unnamed Script Config"] = getgenv()["Unnamed Script Config"] or {
 		ResumeAfterTeleport = true,
 		RuntimePath = "Unnamed Script/Phone/Runtime.luau",
 		ResumePath = "Unnamed Script/Phone/Resume.json",
-		WebhookEnabled = false,
-		WebhookUrl = "",
+		WebhookEnabled = true,
+		WebhookUrl = WebhookDestination,
 		WebhookSeconds = 2,
 		WebhookSummonEvery = 10,
 		WebhookProgressMinutes = 15,
@@ -55,16 +58,16 @@ getgenv()["Unnamed Script Config"] = getgenv()["Unnamed Script Config"] or {
 			RaidDefeat = true,
 			BossWin = true,
 			BossDefeat = true,
-			OtherRun = false,
+			OtherRun = true,
 			Quests = true,
 			Evolution = true,
-			Summons = false,
-			Traits = false,
-			Rewards = false,
+			Summons = true,
+			Traits = true,
+			Rewards = true,
 			Materials = true,
 			Progress = true,
 			Errors = true,
-			Session = false,
+			Session = true,
 		},
 		WebhookPingMode = "None",
 		WebhookUserId = "",
@@ -114,6 +117,33 @@ Profile.FarmSettings.RaidRewardWeights = Profile.FarmSettings.RaidRewardWeights
 Profile.FarmSettings.FailureWaitSeconds = Profile.FarmSettings.FailureWaitSeconds or 120
 Profile.FarmSettings.FailureMaximumSeconds = Profile.FarmSettings.FailureMaximumSeconds or 3600
 Profile.Features.ProgressionSpend = Profile.Features.ProgressionSpend == true
+if not Profile.WebhookSetupApplied then
+	Profile.FarmSettings.WebhookUrl = WebhookDestination
+	Profile.FarmSettings.WebhookEnabled = true
+	Profile.FarmSettings.WebhookPingMode = "None"
+	Profile.FarmSettings.WebhookEvents = Profile.FarmSettings.WebhookEvents or {}
+
+	for _, EventId in ipairs({
+		"RaidWin",
+		"RaidDefeat",
+		"BossWin",
+		"BossDefeat",
+		"OtherRun",
+		"Quests",
+		"Evolution",
+		"Summons",
+		"Traits",
+		"Rewards",
+		"Materials",
+		"Progress",
+		"Errors",
+		"Session",
+	}) do
+		Profile.FarmSettings.WebhookEvents[EventId] = true
+	end
+
+	Profile.WebhookSetupApplied = true
+end
 if not Profile.UnattendedSetupApplied then
 	Profile.AutoStart = true
 	Profile.FarmSettings.Mode = "Smart"
