@@ -7,7 +7,16 @@ getgenv()["Unnamed Script Config"] = getgenv()["Unnamed Script Config"] or {
 	FarmSettings = {
 		Mode = "Smart",
 		PriorityPreset = "Custom",
-		Priorities = { "Training", "Rewards", "Loot", "Quests", "Progression", "Gems", "Raids", "Mobs" },
+		Priorities = {
+			"Raids",
+			"Gems",
+			"Training",
+			"Rewards",
+			"Loot",
+			"Quests",
+			"Progression",
+			"Mobs",
+		},
 		MaterialId = "Selected evolution",
 		MaterialTarget = 100,
 		MaterialBossWaitSeconds = 120,
@@ -150,6 +159,20 @@ if Profile.RaidTierSetupVersion ~= 1 then
 	Profile.FarmSettings.AdaptiveRaidTier = false
 	Profile.RaidTierSetupVersion = 1
 end
+if Profile.RaidPrioritySetupVersion ~= 1 then
+	Profile.FarmSettings.PriorityPreset = "Custom"
+	Profile.FarmSettings.Priorities = {
+		"Raids",
+		"Gems",
+		"Training",
+		"Rewards",
+		"Loot",
+		"Quests",
+		"Progression",
+		"Mobs",
+	}
+	Profile.RaidPrioritySetupVersion = 1
+end
 if Profile.PhoneCacheVersion ~= 2 then
 	Profile.AutoStart = true
 	Profile.FarmSettings.ResumeAfterTeleport = true
@@ -161,7 +184,16 @@ if not Profile.UnattendedSetupApplied then
 	Profile.AutoStart = true
 	Profile.FarmSettings.Mode = "Smart"
 	Profile.FarmSettings.PriorityPreset = "Custom"
-	Profile.FarmSettings.Priorities = { "Training", "Rewards", "Loot", "Quests", "Progression", "Gems", "Raids", "Mobs" }
+	Profile.FarmSettings.Priorities = {
+		"Raids",
+		"Gems",
+		"Training",
+		"Rewards",
+		"Loot",
+		"Quests",
+		"Progression",
+		"Mobs",
+	}
 	Profile.FarmSettings.MaterialId = "Selected evolution"
 	Profile.FarmSettings.MaterialTarget = 100
 	Profile.FarmSettings.Banner = "city"
