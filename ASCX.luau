@@ -36,7 +36,7 @@ getgenv()["Unnamed Script Config"] = getgenv()["Unnamed Script Config"] or {
 		KeyReserve = 1,
 		KeyChestLimit = 0,
 		RaidTier = 9,
-		AdaptiveRaidTier = true,
+		AdaptiveRaidTier = false,
 		RaidReviewSeconds = 1800,
 		RaidRewardWeights = { Gems = 1, Medals = 25, TraitTokens = 250 },
 		FailureWaitSeconds = 120,
@@ -46,13 +46,13 @@ getgenv()["Unnamed Script Config"] = getgenv()["Unnamed Script Config"] or {
 		AfterRaid = "Next raid",
 		AfterRaidDefeat = "Retry raid",
 		ResumeAfterTeleport = true,
-		RuntimePath = "Unnamed Script/Phone/Runtime.luau",
-		ResumePath = "Unnamed Script/Phone/Resume.json",
+		RuntimePath = "Unnamed Script/Phone/Current/Runtime.luau",
+		ResumePath = "Unnamed Script/Phone/Current/Resume.json",
 		WebhookEnabled = true,
 		WebhookUrl = WebhookDestination,
 		WebhookSeconds = 2,
 		WebhookSummonEvery = 10,
-		WebhookProgressMinutes = 15,
+		WebhookProgressMinutes = 5,
 		WebhookEvents = {
 			RaidWin = true,
 			RaidDefeat = true,
@@ -117,9 +117,10 @@ Profile.FarmSettings.RaidRewardWeights = Profile.FarmSettings.RaidRewardWeights
 Profile.FarmSettings.FailureWaitSeconds = Profile.FarmSettings.FailureWaitSeconds or 120
 Profile.FarmSettings.FailureMaximumSeconds = Profile.FarmSettings.FailureMaximumSeconds or 3600
 Profile.Features.ProgressionSpend = Profile.Features.ProgressionSpend == true
-if not Profile.WebhookSetupApplied then
+if Profile.WebhookSetupVersion ~= 3 then
 	Profile.FarmSettings.WebhookUrl = WebhookDestination
 	Profile.FarmSettings.WebhookEnabled = true
+	Profile.FarmSettings.WebhookProgressMinutes = 5
 	Profile.FarmSettings.WebhookPingMode = "None"
 	Profile.FarmSettings.WebhookEvents = Profile.FarmSettings.WebhookEvents or {}
 
@@ -142,7 +143,19 @@ if not Profile.WebhookSetupApplied then
 		Profile.FarmSettings.WebhookEvents[EventId] = true
 	end
 
-	Profile.WebhookSetupApplied = true
+	Profile.WebhookSetupVersion = 3
+end
+if Profile.RaidTierSetupVersion ~= 1 then
+	Profile.FarmSettings.RaidTier = 9
+	Profile.FarmSettings.AdaptiveRaidTier = false
+	Profile.RaidTierSetupVersion = 1
+end
+if Profile.PhoneCacheVersion ~= 2 then
+	Profile.AutoStart = true
+	Profile.FarmSettings.ResumeAfterTeleport = true
+	Profile.FarmSettings.RuntimePath = "Unnamed Script/Phone/Current/Runtime.luau"
+	Profile.FarmSettings.ResumePath = "Unnamed Script/Phone/Current/Resume.json"
+	Profile.PhoneCacheVersion = 2
 end
 if not Profile.UnattendedSetupApplied then
 	Profile.AutoStart = true
@@ -154,7 +167,7 @@ if not Profile.UnattendedSetupApplied then
 	Profile.FarmSettings.Banner = "city"
 	Profile.FarmSettings.Raid = "Rotation"
 	Profile.FarmSettings.RaidTier = 9
-	Profile.FarmSettings.AdaptiveRaidTier = true
+	Profile.FarmSettings.AdaptiveRaidTier = false
 	Profile.FarmSettings.AfterRaid = "Next raid"
 	Profile.FarmSettings.AfterRaidDefeat = "Retry raid"
 	Profile.FarmSettings.TeamPreset = "Balanced"
@@ -218,11 +231,48 @@ if not game:IsLoaded() then
 end
 
 local Players = game:GetService("Players")
+local HttpService = game:GetService("HttpService")
 local LocalPlayer = Players.LocalPlayer
 
 if not LocalPlayer then
 	Players:GetPropertyChangedSignal("LocalPlayer"):Wait()
 	LocalPlayer = Players.LocalPlayer
+end
+
+if LocalPlayer and typeof(isfile) == "function" and typeof(readfile) == "function"
+	and typeof(writefile) == "function" then
+	for _, RetiredPath in ipairs({
+		"Unnamed Script/Phone/Resume.json",
+		"Unnamed Script/Currency/Resume.json",
+	}) do
+		local ExistsRead, Exists = pcall(isfile, RetiredPath)
+
+		if ExistsRead and Exists then
+			local Read, Encoded = pcall(readfile, RetiredPath)
+			local Decoded, Saved = false, nil
+
+			if Read then
+				Decoded, Saved = pcall(HttpService.JSONDecode, HttpService, Encoded)
+			end
+
+			if Decoded and typeof(Saved) == "table" then
+				Saved.Enabled = false
+				Saved.Expires = 0
+			else
+				Saved = { Enabled = false, Expires = 0 }
+			end
+
+			local Prepared, Retired = pcall(HttpService.JSONEncode, HttpService, Saved)
+
+			if Prepared then
+				local Written, WriteError = pcall(writefile, RetiredPath, Retired)
+
+				if not Written then
+					Profile.ResumeError = "Old resume could not be disabled: " .. tostring(WriteError)
+				end
+			end
+		end
+	end
 end
 
 local RuntimeSource = [====================[
@@ -13155,6 +13205,13 @@ end
 	end
 
 	Environment["Unnamed Script"] = ScriptSession
+	if FarmSettings.WebhookEnabled then
+		local Enabled, Error = ScriptSession.SetWebhookEnabled(true)
+
+		if not Enabled then
+			RecordFarmError("Webhook: " .. tostring(Error))
+		end
+	end
 	table.insert(
 		State.Connections,
 		Network.MatchResults_Snapshot.OnClientEvent:Connect(function(Snapshot: any): ()
@@ -13548,7 +13605,8 @@ end
 			State.LastRaidBaseId = Saved.LastRaidBaseId or ""
 			State.LastRaidWildcardId = Saved.LastRaidWildcardId or ""
 			State.LastRaidAction = Saved.LastRaidAction or ""
-			State.AdaptiveTier = Saved.AdaptiveTier or State.AdaptiveTier
+			State.AdaptiveTier = FarmSettings.AdaptiveRaidTier and (Saved.AdaptiveTier or State.AdaptiveTier)
+				or FarmSettings.RaidTier
 			State.RaidTierRecords = Saved.RaidTierRecords or {}
 			State.FailureMemory = Saved.FailureMemory or {}
 			State.RaidWins = Saved.RaidWins or 0
@@ -13589,6 +13647,7 @@ if Profile.FarmSettings.ResumeAfterTeleport ~= false then
 		if typeof(makefolder) == "function" then
 			pcall(makefolder, "Unnamed Script")
 			pcall(makefolder, "Unnamed Script/Phone")
+			pcall(makefolder, "Unnamed Script/Phone/Current")
 		end
 
 		local Written, Message = pcall(writefile, Profile.FarmSettings.RuntimePath, RuntimeSource)
@@ -26564,6 +26623,13 @@ end
 	end
 
 	Environment["Unnamed Script"] = ScriptSession
+	if FarmSettings.WebhookEnabled then
+		local Enabled, Error = ScriptSession.SetWebhookEnabled(true)
+
+		if not Enabled then
+			RecordFarmError("Webhook: " .. tostring(Error))
+		end
+	end
 	table.insert(
 		State.Connections,
 		Network.MatchResults_Snapshot.OnClientEvent:Connect(function(Snapshot: any): ()
@@ -26957,7 +27023,8 @@ end
 			State.LastRaidBaseId = Saved.LastRaidBaseId or ""
 			State.LastRaidWildcardId = Saved.LastRaidWildcardId or ""
 			State.LastRaidAction = Saved.LastRaidAction or ""
-			State.AdaptiveTier = Saved.AdaptiveTier or State.AdaptiveTier
+			State.AdaptiveTier = FarmSettings.AdaptiveRaidTier and (Saved.AdaptiveTier or State.AdaptiveTier)
+				or FarmSettings.RaidTier
 			State.RaidTierRecords = Saved.RaidTierRecords or {}
 			State.FailureMemory = Saved.FailureMemory or {}
 			State.RaidWins = Saved.RaidWins or 0
