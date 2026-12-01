@@ -4,7 +4,7 @@ getgenv()["Unnamed Script Config"] = getgenv()["Unnamed Script Config"] or {
 	FarmSettings = {
 		Mode = "Smart",
 		PriorityPreset = "Custom",
-		Priorities = { "Training", "Rewards", "Loot", "Quests", "Gems", "Raids", "Mobs" },
+		Priorities = { "Training", "Rewards", "Loot", "Quests", "Progression", "Gems", "Raids", "Mobs" },
 		MaterialId = "Selected evolution",
 		MaterialTarget = 100,
 		MaterialBossWaitSeconds = 120,
@@ -21,14 +21,23 @@ getgenv()["Unnamed Script Config"] = getgenv()["Unnamed Script Config"] or {
 		GoldReserve = 50000,
 		GemReserve = 1000,
 		SummonBudget = 1000000,
-		ProgressionPlaceVersion = 54,
+		ProgressionPlaceVersion = 56,
 		ProgressionPlaceId = 78266264678775,
 		ProgressionGemReserve = 1000,
 		ProgressionStorageMargin = 8,
 		ProgressionFeedBatch = 25,
+		ProgressionGoal = "Auto",
+		ProgressionGoalStars = 2,
+		ProgressionMerchantReserve = 1000,
+		ProgressionMerchantBudget = 1000,
 		KeyReserve = 1,
-		RaidTier = 6,
+		KeyChestLimit = 0,
+		RaidTier = 9,
 		AdaptiveRaidTier = true,
+		RaidReviewSeconds = 1800,
+		RaidRewardWeights = { Gems = 1, Medals = 25, TraitTokens = 250 },
+		FailureWaitSeconds = 120,
+		FailureMaximumSeconds = 3600,
 		Raid = "Rotation",
 		SlowRaidSeconds = 0,
 		AfterRaid = "Next raid",
@@ -83,6 +92,7 @@ getgenv()["Unnamed Script Config"] = getgenv()["Unnamed Script Config"] or {
 		Shiny = false,
 		Boosters = false,
 		Merchant = false,
+		ProgressionSpend = false,
 		Upgrades = false,
 		AutoProgression = true,
 	},
@@ -91,16 +101,29 @@ getgenv()["Unnamed Script Config"] = getgenv()["Unnamed Script Config"] or {
 local Profile = getgenv()["Unnamed Script Config"]
 Profile.FarmSettings = Profile.FarmSettings or {}
 Profile.Features = Profile.Features or {}
+Profile.FarmSettings.ProgressionGoal = Profile.FarmSettings.ProgressionGoal or "Auto"
+Profile.FarmSettings.ProgressionGoalStars = Profile.FarmSettings.ProgressionGoalStars or 2
+if Profile.FarmSettings.KeyChestLimit == nil then
+	Profile.FarmSettings.KeyChestLimit = 0
+end
+Profile.FarmSettings.ProgressionMerchantReserve = Profile.FarmSettings.ProgressionMerchantReserve or 1000
+Profile.FarmSettings.ProgressionMerchantBudget = Profile.FarmSettings.ProgressionMerchantBudget or 1000
+Profile.FarmSettings.RaidReviewSeconds = Profile.FarmSettings.RaidReviewSeconds or 1800
+Profile.FarmSettings.RaidRewardWeights = Profile.FarmSettings.RaidRewardWeights
+	or { Gems = 1, Medals = 25, TraitTokens = 250 }
+Profile.FarmSettings.FailureWaitSeconds = Profile.FarmSettings.FailureWaitSeconds or 120
+Profile.FarmSettings.FailureMaximumSeconds = Profile.FarmSettings.FailureMaximumSeconds or 3600
+Profile.Features.ProgressionSpend = Profile.Features.ProgressionSpend == true
 if not Profile.UnattendedSetupApplied then
 	Profile.AutoStart = true
 	Profile.FarmSettings.Mode = "Smart"
 	Profile.FarmSettings.PriorityPreset = "Custom"
-	Profile.FarmSettings.Priorities = { "Training", "Rewards", "Loot", "Quests", "Gems", "Raids", "Mobs" }
+	Profile.FarmSettings.Priorities = { "Training", "Rewards", "Loot", "Quests", "Progression", "Gems", "Raids", "Mobs" }
 	Profile.FarmSettings.MaterialId = "Selected evolution"
 	Profile.FarmSettings.MaterialTarget = 100
 	Profile.FarmSettings.Banner = "city"
 	Profile.FarmSettings.Raid = "Rotation"
-	Profile.FarmSettings.RaidTier = 6
+	Profile.FarmSettings.RaidTier = 9
 	Profile.FarmSettings.AdaptiveRaidTier = true
 	Profile.FarmSettings.AfterRaid = "Next raid"
 	Profile.FarmSettings.AfterRaidDefeat = "Retry raid"
@@ -113,11 +136,12 @@ if not Profile.UnattendedSetupApplied then
 	Profile.FarmSettings.SessionMinutes = 0
 	Profile.FarmSettings.GemReserve = 1000
 	Profile.FarmSettings.SummonBudget = 1000000
-	Profile.FarmSettings.ProgressionPlaceVersion = 54
+	Profile.FarmSettings.ProgressionPlaceVersion = 56
 	Profile.FarmSettings.ProgressionGemReserve = 1000
 	Profile.FarmSettings.ProgressionStorageMargin = 8
 	Profile.FarmSettings.ProgressionFeedBatch = 25
 	Profile.FarmSettings.ResumeAfterTeleport = true
+	Profile.FarmSettings.KeyChestLimit = 0
 	Profile.Features.Combat = true
 	Profile.Features.SmartTarget = true
 	Profile.Features.SmartRetreat = true
@@ -138,9 +162,25 @@ if not Profile.UnattendedSetupApplied then
 	Profile.Features.Shiny = false
 	Profile.Features.Boosters = false
 	Profile.Features.Merchant = false
+	Profile.Features.ProgressionSpend = false
 	Profile.Features.Upgrades = false
 	Profile.Features.AutoProgression = true
 	Profile.UnattendedSetupApplied = true
+end
+
+if Profile.Features.AutoProgression and Profile.FarmSettings.Mode == "Smart" then
+	local Priorities = Profile.FarmSettings.Priorities or {}
+
+	if not table.find(Priorities, "Progression") then
+		local GemIndex = table.find(Priorities, "Gems") or #Priorities + 1
+		table.insert(Priorities, GemIndex, "Progression")
+		Profile.FarmSettings.Priorities = Priorities
+	end
+end
+
+if typeof(Profile.FarmSettings.ProgressionPlaceVersion) == "number"
+	and Profile.FarmSettings.ProgressionPlaceVersion < 56 then
+	Profile.FarmSettings.ProgressionPlaceVersion = 56
 end
 
 if not game:IsLoaded() then
@@ -190,11 +230,13 @@ local FarmSettingsDefaults = {
 	GemReserve = 500,
 	SummonBudget = 100,
 	MaterialBudget = 10,
-	ProgressionPlaceVersion = 54,
+	ProgressionPlaceVersion = 56,
 	ProgressionPlaceId = 78266264678775,
 	ProgressionGemReserve = 1000,
 	ProgressionStorageMargin = 8,
 	ProgressionFeedBatch = 25,
+	ProgressionGoal = "Auto",
+	ProgressionGoalStars = 2,
 	ProgressionBannerOrder = { "city", "ninja", "alien", "pirate" },
 	ProgressionBannerTargets = {
 		city = "solo_hunter",
@@ -228,6 +270,7 @@ local FarmSettingsDefaults = {
 		"Loot",
 		"Target",
 		"Raids",
+		"Progression",
 		"Materials",
 		"Quests",
 		"Upgrades",
@@ -242,7 +285,13 @@ local FarmSettingsDefaults = {
 	CurrencyRouteSeconds = 90,
 	GemRoute = "Smart",
 	AdaptiveRaidTier = false,
+	RaidReviewSeconds = 1800,
+	RaidRewardWeights = { Gems = 1, Medals = 25, TraitTokens = 250 },
 	SlowRaidSeconds = 0,
+	FailureWaitSeconds = 120,
+	FailureMaximumSeconds = 3600,
+	ProgressionMerchantReserve = 1000,
+	ProgressionMerchantBudget = 1000,
 	TeamPreset = "Balanced",
 	World = "Current",
 	Enemy = "Any",
@@ -5820,6 +5869,7 @@ type Job = {
 	DropChance: number?,
 	DropAmount: number?,
 	RaidId: string?,
+	RaidTier: number?,
 }
 
 local function CreateFarmSession(): (any?, string?)
@@ -5903,6 +5953,7 @@ local function CreateFarmSession(): (any?, string?)
 		LevelCap = ReplicatedStorage.Shared.ChampionLevelCap,
 		EvolveRules = ReplicatedStorage.Shared.EvolveRules,
 		ChampionRules = ReplicatedStorage.Shared.ChampionRules,
+		ChampionConfig = ReplicatedStorage.Config.ChampionConfig,
 		ShinyRules = ReplicatedStorage.Shared.ShinyTransferRules,
 		TraitDefs = ReplicatedStorage.Shared.TraitDefs,
 		Recipes = ReplicatedStorage.Config.CraftingRecipes,
@@ -6025,6 +6076,7 @@ local function CreateFarmSession(): (any?, string?)
 		LastRun = "",
 		ResultSnapshot = nil,
 		LastRaidBaseId = "",
+		LastRaidWildcardId = "",
 		LastRaidAction = "",
 		CardChoice = "",
 		DirectorChoice = "",
@@ -6034,7 +6086,15 @@ local function CreateFarmSession(): (any?, string?)
 		RaidLosses = 0,
 		RaidStartedAt = 0,
 		LastRaidSeconds = 0,
+		ResultReceivedAt = 0,
+		RaidChestRequestedAt = 0,
 		AdaptiveTier = FarmSettings.RaidTier,
+		RaidTierRecords = {},
+		RaidTierReviewedAt = 0,
+		LastRaidTier = 0,
+		ProgressionGoal = nil,
+		ProgressionPurchase = nil,
+		FailureMemory = {},
 		BossReadyAt = {} :: { [string]: number },
 		UnavailableUntil = {} :: { [string]: number },
 		Orders = 0,
@@ -6053,6 +6113,7 @@ local function CreateFarmSession(): (any?, string?)
 		CurrencyReadFailures = {} :: { [string]: boolean },
 		MerchantSpent = 0,
 		KeyChests = 0,
+		RaidChestRequests = 0,
 		Target = nil :: Candidate?,
 		TargetHealth = 0,
 		TargetChangedAt = 0,
@@ -6093,6 +6154,7 @@ local function CreateFarmSession(): (any?, string?)
 			Dismantle = false,
 			Boosters = false,
 			Merchant = false,
+			ProgressionSpend = false,
 			Upgrades = false,
 			AutoProgression = false,
 		},
@@ -6106,6 +6168,9 @@ local function CreateFarmSession(): (any?, string?)
 	local ErrorParagraph = nil
 	local SessionParagraph = nil
 	local DecisionParagraph = nil
+	local UpgradeParagraph = nil
+	local GoalPurchaseParagraph = nil
+	local RaidRecordParagraph = nil
 	local MaterialProgressParagraph = nil
 	local SpendingParagraph = nil
 	local WebhookStatusParagraph = nil
@@ -6452,6 +6517,262 @@ local function CreateFarmSession(): (any?, string?)
 		return Source and Peek(Source) or nil
 	end
 
+	local function ReadTeamScore(): number
+		local Champions = ReadPlayerField("Champions") or {}
+		local TeamScore = 0
+
+		for _, Uid in ipairs(ReadPlayerField("EquippedChampions") or {}) do
+			local Champion = Champions[Uid]
+
+			if Champion then
+				local Ranked, Score = pcall(Modules.Ranking.score, Champion)
+
+				if Ranked and typeof(Score) == "number" then
+					TeamScore += Score
+				end
+			end
+		end
+
+		return TeamScore
+	end
+
+	local function ObjectiveKey(FarmObjective: Job): string
+		return table.concat({
+			FarmObjective.Kind,
+			FarmObjective.Kind == "mission" and "" or FarmObjective.World or "",
+			FarmObjective.MissionId or FarmObjective.EnemyId or FarmObjective.CampId or FarmObjective.RaidId or "",
+		}, ":")
+	end
+
+	local function RecordObjectiveFailure(FarmObjective: Job, Reason: string): ()
+		local Key = ObjectiveKey(FarmObjective)
+		local Previous = State.FailureMemory[Key]
+		local TeamScore = ReadTeamScore()
+		local Improved = Previous and Previous.TeamScore > 0 and TeamScore > Previous.TeamScore * 1.15
+		local FailureCount = Improved and 1 or (Previous and Previous.Count or 0) + 1
+		local FirstWait = FarmObjective.Kind == "mission" and math.max(900, FarmSettings.FailureWaitSeconds)
+			or FarmSettings.FailureWaitSeconds
+		local WaitSeconds = math.min(FarmSettings.FailureMaximumSeconds, FirstWait * 2 ^ math.min(FailureCount - 1, 8))
+
+		State.FailureMemory[Key] = {
+			Count = FailureCount,
+			Until = os.time() + WaitSeconds,
+			TeamScore = TeamScore,
+			Reason = Reason,
+			LastAt = os.time(),
+		}
+		RecordSessionMessage(string.format("%s paused for %ds: %s", Key, WaitSeconds, Reason))
+	end
+
+	local function ObjectivePaused(FarmObjective: Job): (boolean, string?)
+		local Key = ObjectiveKey(FarmObjective)
+		local Failure = State.FailureMemory[Key]
+
+		if not Failure then
+			return false, nil
+		end
+
+		if Failure.TeamScore > 0 and ReadTeamScore() > Failure.TeamScore * 1.15 then
+			State.FailureMemory[Key] = nil
+			return false, nil
+		end
+
+		if Failure.Until <= os.time() then
+			return false, nil
+		end
+
+		return true, Failure.Reason
+	end
+
+	local function ClearObjectiveFailure(FarmObjective: Job): ()
+		State.FailureMemory[ObjectiveKey(FarmObjective)] = nil
+	end
+
+	local function RaidCooldownSeconds(): number
+		local EndsAt = ReadPlayerField("RaidCooldownEndsAt")
+
+		if typeof(EndsAt) ~= "number" or EndsAt ~= EndsAt then
+			return 0
+		end
+
+		return math.max(0, EndsAt - workspace:GetServerTimeNow())
+	end
+
+	local function RaidTeamAllowed(RaidOffer: any): boolean
+		local Wildcard = Modules.RaidRun.getWildcard(RaidOffer.wildcardId)
+
+		if not Wildcard then
+			return false
+		end
+
+		local BannedClasses = {}
+
+		for _, Modifier in ipairs(Wildcard.modifiers or {}) do
+			if Modifier.kind == "classBan" then
+				BannedClasses[Modifier.class] = true
+			end
+		end
+
+		if not next(BannedClasses) then
+			return true
+		end
+
+		local Champions = ReadPlayerField("Champions") or {}
+
+		for _, Uid in ipairs(ReadPlayerField("EquippedChampions") or {}) do
+			local Champion = Champions[Uid]
+
+			if Champion and BannedClasses[Modules.CharacterDefs.get(Champion.id).class] then
+				return false
+			end
+		end
+
+		return true
+	end
+
+	local function ReadRaidChestRewards(BaseId: string, Tier: number): { [string]: number }
+		local RewardsRead, Rewards = pcall(Modules.RaidRun.chestAmounts, BaseId, Tier)
+		local Amounts = {}
+
+		if not RewardsRead or typeof(Rewards) ~= "table" then
+			RecordFarmError("Raid chest estimate: " .. tostring(Rewards))
+			return Amounts
+		end
+
+		for _, Reward in ipairs(Rewards) do
+			if typeof(Reward.itemId) == "string" and typeof(Reward.amount) == "number" then
+				Amounts[Reward.itemId] = (Amounts[Reward.itemId] or 0) + Reward.amount
+			end
+		end
+
+		return Amounts
+	end
+
+	local function RaidTierReturn(BaseId: string, Tier: number): number
+		if BaseId == "" then
+			return 0
+		end
+
+		local Rewards = ReadRaidChestRewards(BaseId, Tier)
+		local Weights = FarmSettings.RaidRewardWeights
+		local Record = State.RaidTierRecords[tostring(Tier)]
+
+		if Record and Record.Wins > 0 and Record.Gems + Record.Medals + Record.TraitTokens > 0 then
+			Rewards = {
+				gems = Record.Gems > 0 and Record.Gems / Record.Wins or Rewards.gems,
+				raid_medal = Record.Medals > 0 and Record.Medals / Record.Wins or Rewards.raid_medal,
+				trait_tokens = Record.TraitTokens > 0 and Record.TraitTokens / Record.Wins or Rewards.trait_tokens,
+			}
+		end
+
+		local RewardScore = (Rewards.gems or 0) * (Weights.Gems or 0)
+			+ (Rewards.raid_medal or 0) * (Weights.Medals or 0)
+			+ (Rewards.trait_tokens or 0) * (Weights.TraitTokens or 0)
+		local Attempts = Record and Record.Attempts or 0
+		local Wins = Record and Record.Wins or 0
+		local WinChance = (Wins + 1) / (Attempts + 2)
+		local AverageSeconds = Attempts > 0 and Record.Seconds / Attempts or 240
+		local CycleSeconds = math.max(240, AverageSeconds)
+
+		return RewardScore * WinChance * 3600 / CycleSeconds
+	end
+
+	local function SelectRewardTier(BaseId: string, OpenedTier: number): number
+		if BaseId == "" then
+			return State.AdaptiveTier
+		end
+
+		local HighestTier = math.clamp(FarmSettings.RaidTier, 1, OpenedTier)
+		local CurrentTier = math.clamp(State.AdaptiveTier, 1, HighestTier)
+		local CurrentRecord = State.RaidTierRecords[tostring(CurrentTier)]
+		local HigherTier = CurrentTier + 1
+
+		if HigherTier <= HighestTier and CurrentRecord and CurrentRecord.Wins >= 3 then
+			local HigherRecord = State.RaidTierRecords[tostring(HigherTier)]
+			local Reviewed = not HigherRecord
+				or (
+					os.time() - (HigherRecord.LastLossAt or 0) >= FarmSettings.RaidReviewSeconds
+					and ReadTeamScore() > (HigherRecord.TeamScore or 0) * 1.15
+				)
+
+			if Reviewed and os.time() - State.RaidTierReviewedAt >= FarmSettings.RaidReviewSeconds then
+				State.RaidTierReviewedAt = os.time()
+				return HigherTier
+			end
+		end
+
+		local BestTier = CurrentTier
+		local BestReturn = RaidTierReturn(BaseId, CurrentTier)
+
+		for Tier = math.max(1, CurrentTier - 1), math.min(HighestTier, CurrentTier + 1) do
+			local Record = State.RaidTierRecords[tostring(Tier)]
+
+			if Tier > CurrentTier and (not Record or Record.Attempts == 0) then
+				continue
+			end
+
+			local ReturnPerHour = RaidTierReturn(BaseId, Tier)
+
+			if ReturnPerHour > BestReturn * 1.05 then
+				BestTier = Tier
+				BestReturn = ReturnPerHour
+			end
+		end
+
+		return BestTier
+	end
+
+	local function RecordRaidTierOutcome(Snapshot: any): ()
+		if Snapshot.status ~= "victory" and Snapshot.status ~= "defeat" then
+			return
+		end
+
+		if typeof(Snapshot.activityId) == "string" then
+			local Parsed, Base, ActivityTier = pcall(Modules.RaidRun.parseActivityId, Snapshot.activityId)
+
+			if Parsed and Base and typeof(ActivityTier) == "number" then
+				State.LastRaidBaseId = Base.id
+				State.LastRaidTier = ActivityTier
+			end
+		end
+
+		local Tier = State.LastRaidTier > 0 and State.LastRaidTier or State.AdaptiveTier
+		local Record = State.RaidTierRecords[tostring(Tier)]
+			or {
+				Attempts = 0,
+				Wins = 0,
+				Losses = 0,
+				Seconds = 0,
+				Gems = 0,
+				Medals = 0,
+				TraitTokens = 0,
+			}
+		local Duration = tonumber(Snapshot.clearTimeSeconds) or State.LastRaidSeconds
+
+		Record.Attempts += 1
+		Record.Seconds += math.max(1, Duration)
+		Record.TeamScore = ReadTeamScore()
+		Record.LastAt = os.time()
+		if Snapshot.status == "victory" then
+			Record.Wins += 1
+		elseif Snapshot.status == "defeat" then
+			Record.Losses += 1
+			Record.LastLossAt = os.time()
+		end
+
+		for _, Reward in ipairs(Snapshot.rewards or {}) do
+			if Reward.itemId == "gems" then
+				Record.Gems += tonumber(Reward.amount) or 0
+			elseif Reward.itemId == "raid_medal" then
+				Record.Medals += tonumber(Reward.amount) or 0
+			elseif Reward.itemId == "trait_tokens" then
+				Record.TraitTokens += tonumber(Reward.amount) or 0
+			end
+		end
+
+		State.RaidTierRecords[tostring(Tier)] = Record
+	end
+
 	local function ReservedMaterialCount(MaterialId: string): number
 		if FarmSettings.MaterialId == MaterialId then
 			return FarmSettings.MaterialTarget
@@ -6726,13 +7047,18 @@ local function CreateFarmSession(): (any?, string?)
 				RetreatCount = State.RetreatCount,
 				LastRun = State.LastRun,
 				LastRaidBaseId = State.LastRaidBaseId,
+				LastRaidWildcardId = State.LastRaidWildcardId,
 				LastRaidAction = State.LastRaidAction,
+				LastRaidTier = State.LastRaidTier,
 				AdaptiveTier = State.AdaptiveTier,
+				RaidTierRecords = State.RaidTierRecords,
+				RaidTierReviewedAt = State.RaidTierReviewedAt,
 				RaidWins = State.RaidWins,
 				RaidLosses = State.RaidLosses,
 				ElapsedBefore = Elapsed,
 				MerchantSpent = State.MerchantSpent,
 				KeyChests = State.KeyChests,
+				RaidChestRequests = State.RaidChestRequests,
 				CurrencyRoute = State.CurrencyRoute,
 				CurrencyRouteAt = State.CurrencyRouteAt,
 				CurrencyEarnedAtStart = State.CurrencyEarnedAtStart,
@@ -6743,6 +7069,7 @@ local function CreateFarmSession(): (any?, string?)
 				CurrencyMissionUntil = State.CurrencyMissionUntil,
 				CurrencyMissionRunCount = State.CurrencyMissionRunCount,
 				CurrencyReadFailures = State.CurrencyReadFailures,
+				FailureMemory = State.FailureMemory,
 			})
 		)
 
@@ -7084,6 +7411,17 @@ end
 				continue
 			end
 
+			if
+				not IsInPrivateRun()
+				and ObjectivePaused({
+					Kind = "kill",
+					World = ReadCurrentWorld(),
+					EnemyId = Names[1],
+				})
+			then
+				continue
+			end
+
 			local Distance = (Summary.centroid - HumanoidRootPart.Position).Magnitude
 
 			if Distance > FarmSettings.FarmRadius and not IsInPrivateRun() then
@@ -7353,6 +7691,15 @@ end
 		State.Target = Target
 		if os.clock() - State.TargetChangedAt > FarmSettings.TargetStallSeconds then
 			State.Skipped[Target.Pack] = os.clock() + FarmSettings.TargetSkipSeconds
+			if IsInPrivateRun() and State.Job and State.Job.Kind == "mission" then
+				RecordObjectiveFailure(State.Job, "fight stopped progressing")
+			elseif not IsInPrivateRun() and Target.Names[1] then
+				RecordObjectiveFailure({
+					Kind = "kill",
+					World = ReadCurrentWorld(),
+					EnemyId = Target.Names[1],
+				}, "fight stopped progressing")
+			end
 			StopCombatOrders()
 			RecordSessionMessage("Skipped a fight that stopped progressing")
 			return true, nil
@@ -7548,6 +7895,19 @@ end
 			if Modules.QuestLogic.getQuestState(QuestId, QuestContext) == "in_progress" then
 				local FarmObjective = ResolveQuestObjective(QuestId, QuestContext)
 
+				if FarmObjective and FarmObjective.Kind == "mission" then
+					local MissionId = FarmObjective.MissionId
+					local AvailableAt = MissionId and State.CurrencyMissionUntil[MissionId] or 0
+
+					if AvailableAt > os.time() then
+						continue
+					end
+				end
+
+				if FarmObjective and FarmObjective.Kind == "raid" and RaidCooldownSeconds() > 0 then
+					continue
+				end
+
 				if FarmObjective and FarmObjective.Kind == "boss" then
 					local Gate = FarmObjective.World and Modules.Repairs.forBossGate(FarmObjective.World)
 
@@ -7683,7 +8043,11 @@ end
 			return Routes[1]
 		end
 
-		for _, RaidOffer in ipairs(Peek(Modules.Offers.OfferedPairs) or {}) do
+		for _, RaidOffer in ipairs(RaidCooldownSeconds() <= 0 and Peek(Modules.Offers.OfferedPairs) or {}) do
+			if not RaidTeamAllowed(RaidOffer) then
+				continue
+			end
+
 			local RaidBase = Modules.RaidRun.getBase(RaidOffer.baseId)
 
 			if RaidBase and RaidBase.rewards then
@@ -7824,6 +8188,7 @@ end
 	end
 
 	local SelectCurrencyObjective: (string, boolean?) -> (Job?, string?)
+	local SelectProgressionObjective: (boolean?) -> (Job?, string?)
 
 	local function SelectPriorityObjective(Preview: boolean?, OnlyPriority: string?): (Job?, string?)
 		ObserveBossRespawns()
@@ -7861,6 +8226,8 @@ end
 				end
 			elseif Priority == "Materials" then
 				FarmObjective, Reason = SelectMaterialObjective()
+			elseif Priority == "Progression" and State.Features.AutoProgression then
+				FarmObjective, Reason = SelectProgressionObjective(Preview)
 			elseif Priority == "Coins" then
 				FarmObjective, Reason = SelectCurrencyObjective("gold", Preview)
 			elseif Priority == "Gems" then
@@ -7870,13 +8237,18 @@ end
 				local Standing = Peek(Modules.Offers.Standing)
 				local RaidTier = FarmSettings.AdaptiveRaidTier and State.AdaptiveTier or FarmSettings.RaidTier
 
-				if Standing and RaidTier <= Standing.opened_tier then
+				if Standing and RaidTier <= Standing.opened_tier and RaidCooldownSeconds() <= 0 then
 					for _, RaidOffer in ipairs(Offered) do
-						if FarmSettings.Raid == "Rotation" or RaidOffer.baseId == FarmSettings.Raid then
+						if
+							RaidTeamAllowed(RaidOffer)
+							and (FarmSettings.Raid == "Rotation" or RaidOffer.baseId == FarmSettings.Raid)
+						then
 							FarmObjective = { Kind = "raid" }
 							break
 						end
 					end
+				elseif RaidCooldownSeconds() > 0 then
+					Reason = string.format("Raids ready in %ds", math.ceil(RaidCooldownSeconds()))
 				end
 			elseif Priority == "Quests" and State.Features.Quests then
 				FarmObjective = SelectQuestObjective()
@@ -7923,6 +8295,13 @@ end
 			end
 
 			if FarmObjective then
+				local Paused, FailureReason = ObjectivePaused(FarmObjective)
+
+				if Paused then
+					Explanation = Priority .. " waits after " .. tostring(FailureReason)
+					continue
+				end
+
 				local Choice = string.format("%d. %s", PriorityIndex, Priority)
 
 				if not Preview and State.DirectorChoice ~= Choice then
@@ -7965,6 +8344,7 @@ end
 			FarmObjective.Kind,
 			FarmObjective.World or "",
 			FarmObjective.CampId or FarmObjective.RaidId or FarmObjective.MissionId or "",
+			FarmObjective.Kind == "raid" and tostring(FarmObjective.RaidTier or State.AdaptiveTier) or "",
 		}, ":")
 	end
 
@@ -8065,6 +8445,7 @@ end
 			and CurrentRoute.CurrencyId == CurrencyId
 			and CurrentRoute.Kind == "mission"
 			and State.Runs == State.CurrencyMissionRunCount
+			and not ObjectivePaused(CurrentRoute)
 		then
 			return CurrentRoute, "Finishing " .. (CurrentRoute.MissionId or "mission")
 		end
@@ -8077,7 +8458,13 @@ end
 			for _, Mission in ipairs(Modules.Missions.getAll()) do
 				local Gems = EstimateCurrencyDrops(Mission.rewards, "gems")
 
-				if Gems > BestGems and (State.CurrencyMissionUntil[Mission.id] or 0) < os.time() then
+				local MissionObjective = { Kind = "mission", World = Mission.worldId, MissionId = Mission.id }
+
+				if
+					Gems > BestGems
+					and (State.CurrencyMissionUntil[Mission.id] or 0) < os.time()
+					and not ObjectivePaused(MissionObjective)
+				then
 					local MissionRead, Refusal = pcall(Modules.QuestLogic.missionRefusal, Mission.id, QuestContext)
 
 					if MissionRead and not Refusal then
@@ -8177,23 +8564,73 @@ end
 			end
 		end
 
-		if CurrencyId == "gems" and (RouteMode == "Smart" or RouteMode == "Raids") then
+		if CurrencyId == "gems" and (RouteMode == "Smart" or RouteMode == "Raids") and RaidCooldownSeconds() <= 0 then
 			local Standing = Peek(Modules.Offers.Standing)
 			local Offered = Peek(Modules.Offers.OfferedPairs) or {}
 			local RaidTier = FarmSettings.AdaptiveRaidTier and State.AdaptiveTier or FarmSettings.RaidTier
+			local RaidOffer = nil
+			local OfferKeys = Peek(Modules.Offers.Keys)
+			local OfferDay = Peek(Modules.Offers.Day)
 
-			if Standing and RaidTier <= Standing.opened_tier and #Offered > 0 then
-				local GemsRead, RaidGems = pcall(Modules.RaidRun.tierGems, Offered[1].baseId, RaidTier)
+			for _, OfferedRaid in ipairs(Offered) do
+				if RaidTeamAllowed(OfferedRaid) then
+					RaidOffer = RaidOffer or OfferedRaid
+
+					if OfferKeys and (OfferKeys.freeChestDays or {})[OfferedRaid.baseId] ~= OfferDay then
+						RaidOffer = OfferedRaid
+						break
+					end
+				end
+			end
+
+			if Standing and RaidTier <= Standing.opened_tier and RaidOffer then
+				local GemsRead, RaidGems = pcall(Modules.RaidRun.chestGems, RaidOffer.baseId, RaidTier)
 				local TrialPriority = GemsRead and tonumber(RaidGems) or nil
 				if not TrialPriority and not Preview then
-					RecordCurrencyReadError("Raid gems", tostring(RaidGems) .. "; using baseline estimate")
+					RecordCurrencyReadError("Raid chest gems", tostring(RaidGems) .. "; using baseline estimate")
 				end
 
+				local Record = State.RaidTierRecords[tostring(RaidTier)]
+				local Attempts = Record and Record.Attempts or 0
+				local Wins = Record and Record.Wins or 0
+				local WinChance = (Wins + 1) / (Attempts + 2)
+
 				table.insert(CurrencyRoutes, {
-					Objective = { Kind = "raid", RaidId = Offered[1].baseId, CurrencyId = CurrencyId },
-					TrialPriority = TrialPriority and TrialPriority / 90 or 3,
+					Objective = {
+						Kind = "raid",
+						RaidId = RaidOffer.baseId,
+						RaidTier = RaidTier,
+						CurrencyId = CurrencyId,
+					},
+					TrialPriority = TrialPriority and TrialPriority * WinChance / 240 or 3,
 				})
 			end
+		end
+
+		local RaidChoice = nil
+		local BestObservedRate = 0
+
+		for _, CandidateRoute in ipairs(CurrencyRoutes) do
+			if CandidateRoute.Objective.Kind == "raid" then
+				RaidChoice = CandidateRoute
+			else
+				local CurrencyYield = State.CurrencyRates[CurrencyRouteKey(CandidateRoute.Objective)]
+
+				if CurrencyYield and CurrencyYield.Seconds >= 30 then
+					BestObservedRate = math.max(BestObservedRate, CurrencyYield.Earned / CurrencyYield.Seconds)
+				end
+			end
+		end
+
+		if RaidChoice and RaidChoice.TrialPriority > BestObservedRate * 1.15 then
+			if not Preview then
+				State.CurrencyRoute = RaidChoice.Objective
+				State.CurrencyRouteAt = os.time()
+				State.CurrencyLastEarned = ReadCurrencyEarned(CurrencyId) or 0
+				State.CurrencyLastAt = os.time()
+			end
+
+			return RaidChoice.Objective, "Raid pays more than measured farms"
 		end
 
 		table.sort(CurrencyRoutes, function(Left: any, Right: any): boolean
@@ -8206,7 +8643,10 @@ end
 
 		if CurrentRoute and not Preview and os.time() - State.CurrencyRouteAt < FarmSettings.CurrencyRouteSeconds then
 			for _, CandidateRoute in ipairs(CurrencyRoutes) do
-				if CurrencyRouteKey(CandidateRoute.Objective) == CurrencyRouteKey(CurrentRoute) then
+				if
+					CurrencyRouteKey(CandidateRoute.Objective) == CurrencyRouteKey(CurrentRoute)
+					and not ObjectivePaused(CurrentRoute)
+				then
 					return CurrentRoute, "Measuring " .. CurrentRoute.Kind .. " in " .. (CurrentRoute.World or "raid")
 				end
 			end
@@ -8216,6 +8656,10 @@ end
 		local BestEarnedPerSecond = -1
 
 		for _, CandidateRoute in ipairs(CurrencyRoutes) do
+			if ObjectivePaused(CandidateRoute.Objective) then
+				continue
+			end
+
 			local CurrencyYield = State.CurrencyRates[CurrencyRouteKey(CandidateRoute.Objective)]
 
 			if not CurrencyYield or CurrencyYield.Seconds < 30 or os.time() - (CurrencyYield.LastAt or 0) >= 1800 then
@@ -8614,7 +9058,18 @@ end
 		end
 
 		if FarmObjective.Kind == "raid" then
-			local Offered = Peek(Modules.Offers.OfferedPairs) or {}
+			if RaidCooldownSeconds() > 0 then
+				return false, nil
+			end
+
+			local Offered = {}
+
+			for _, RaidOffer in ipairs(Peek(Modules.Offers.OfferedPairs) or {}) do
+				if RaidTeamAllowed(RaidOffer) then
+					table.insert(Offered, RaidOffer)
+				end
+			end
+
 			local Pair = nil
 			local Keys = Peek(Modules.Offers.Keys)
 			local Day = Peek(Modules.Offers.Day)
@@ -8691,7 +9146,19 @@ end
 				return nil, "Raid tier locked"
 			end
 
+			local RaidSelectionChanged = State.LastRaidTier ~= RaidTier
+				or State.LastRaidBaseId ~= Pair.baseId
+				or State.LastRaidWildcardId ~= Pair.wildcardId
+			State.LastRaidTier = RaidTier
 			State.LastRaidBaseId = Pair.baseId
+			State.LastRaidWildcardId = Pair.wildcardId
+			if RaidSelectionChanged and FarmSettings.ResumeAfterTeleport then
+				local Saved, SaveError = SaveTeleportResume()
+
+				if not Saved then
+					RecordFarmError(SaveError or "Raid selection save failed")
+				end
+			end
 
 			local Lobby = Peek(Modules.Lobby.CurrentLobby)
 
@@ -8816,7 +9283,7 @@ end
 			if
 				NeedsKey
 				and (
-					State.KeyChests >= FarmSettings.KeyChestLimit
+					(FarmSettings.KeyChestLimit > 0 and State.KeyChests >= FarmSettings.KeyChestLimit)
 					or ((ReadPlayerField("Items") or {})[ChestKeyId] or 0) <= FarmSettings.KeyReserve
 				)
 			then
@@ -8845,6 +9312,10 @@ end
 			end
 
 			local Sent, Message = SendGameEvent("OpenChest", ChestId)
+			if Sent and IsInPrivateRun() then
+				State.RaidChestRequestedAt = os.clock()
+				State.RaidChestRequests += 1
+			end
 
 			if Sent and NeedsKey then
 				State.KeyChests += 1
@@ -8874,6 +9345,24 @@ end
 		end
 
 		return false, nil
+	end
+
+	local function HasRaidChestToClaim(): boolean
+		for _, Chest in ipairs(CollectionService:GetTagged("Chest")) do
+			if Chest.Parent and Chest:IsDescendantOf(workspace) then
+				local ClaimRead, Claimable = pcall(
+					Modules.ChestClaimants.mayClaim,
+					Chest:GetAttribute(Modules.ChestClaimants.ATTRIBUTE),
+					LocalPlayer.UserId
+				)
+
+				if ClaimRead and Claimable then
+					return true
+				end
+			end
+		end
+
+		return false
 	end
 
 	local CardScores = {
@@ -8932,19 +9421,21 @@ end
 		local Champions = ReadPlayerField("Champions") or {}
 		local TeamClasses = {}
 		local TeamElements = {}
+		local TeamCount = 0
 
 		for _, Uid in ipairs(ReadPlayerField("EquippedChampions") or {}) do
 			local Champion = Champions[Uid]
 
 			if Champion then
 				local Definition = Modules.CharacterDefs.get(Champion.id)
+				TeamCount += 1
 
 				if Definition.class then
-					TeamClasses[Definition.class] = true
+					TeamClasses[Definition.class] = (TeamClasses[Definition.class] or 0) + 1
 				end
 
 				if Definition.element then
-					TeamElements[Definition.element] = true
+					TeamElements[Definition.element] = (TeamElements[Definition.element] or 0) + 1
 				end
 			end
 		end
@@ -8952,17 +9443,28 @@ end
 		local WantedClass = Boon.class or (Boon.needs and Boon.needs.class)
 
 		if WantedClass and TeamClasses[WantedClass] then
-			Score += 15
+			Score += math.min(32, TeamClasses[WantedClass] * 11)
 			Reason ..= " Matches your " .. WantedClass .. " team."
+		elseif WantedClass then
+			Score -= 45
 		end
 
 		if Boon.element and TeamElements[Boon.element] then
-			Score += 15
+			Score += math.min(25, TeamElements[Boon.element] * 10)
 		end
 
 		if Boon.threat and typeof(Intermission.threats) == "table" and Intermission.threats[Boon.threat] then
-			Score += 18
+			Score += 35
 			Reason ..= " Answers the next threat."
+		end
+
+		if Boon.bossOnly and typeof(Intermission.roundIndex) == "number" then
+			local RaidBase = Modules.RaidRun.getBase(State.LastRaidBaseId)
+			local RoundCount = RaidBase and #(RaidBase.rounds or {}) or 0
+
+			if RoundCount > 0 then
+				Score += math.floor(30 * math.clamp(Intermission.roundIndex / RoundCount, 0, 1))
+			end
 		end
 
 		for _, PartnerId in ipairs(Boon.combosWith or {}) do
@@ -8974,6 +9476,19 @@ end
 		if Boon.restores and (FarmSettings.CardMode == "Survival" or State.RaidLosses > 0) then
 			Score += 15 + math.min(State.RaidLosses, 3) * 5
 			Reason ..= " Helps after a difficult run."
+		end
+
+		if Boon.restores and TeamCount > 0 and State.TeamHealthRatio then
+			Score += math.floor((1 - math.clamp(State.TeamHealthRatio, 0, 1)) * 70)
+		end
+
+		if CardId == "mend" and State.LastRaidWildcardId == "weak_supports" and TeamClasses.Support then
+			Score += 35
+			Reason ..= " Helps your healers in this raid."
+		end
+
+		if Taken[CardId] or table.find(Taken, CardId) then
+			Score -= 30
 		end
 
 		Score += FarmSettings.CardWeights[CardId] or 0
@@ -9025,6 +9540,45 @@ end
 	local function AdvanceRunProgress(): (boolean?, string?)
 		if not State.Features.ContinueRuns then
 			return false, nil
+		end
+
+		if IsInPrivateRun() and Peek(Modules.Globals.GamemodeId) == "raid" then
+			local RaidFolder = ReplicatedStorage:FindFirstChild("GamemodeState")
+			local ActivityRead, ActivityId = pcall(function(): any
+				return RaidFolder and RaidFolder:GetAttribute("ActivityId")
+			end)
+
+			if ActivityRead and typeof(ActivityId) == "string" then
+				local Parsed, Base, ActivityTier = pcall(Modules.RaidRun.parseActivityId, ActivityId)
+
+				if Parsed and Base and typeof(ActivityTier) == "number" then
+					State.LastRaidBaseId = Base.id
+					State.LastRaidTier = ActivityTier
+
+					if State.LastRaidWildcardId == "" then
+						for _, RaidOffer in ipairs(Peek(Modules.Offers.OfferedPairs) or {}) do
+							if RaidOffer.baseId == Base.id then
+								State.LastRaidWildcardId = RaidOffer.wildcardId
+								break
+							end
+						end
+					end
+				end
+			end
+
+			if RaidFolder and State.LastRaidWildcardId == "" then
+				local ModifiersRaw = RaidFolder:GetAttribute("StageModifiers")
+				local Decoded, Modifiers = pcall(HttpService.JSONDecode, HttpService, ModifiersRaw or "[]")
+
+				if Decoded and typeof(Modifiers) == "table" then
+					for _, Modifier in ipairs(Modifiers) do
+						if Modifier.kind == "classHealing" and Modifier.class == "Support" then
+							State.LastRaidWildcardId = "weak_supports"
+							break
+						end
+					end
+				end
+			end
 		end
 
 		if IsInPrivateRun() and Peek(Modules.Globals.GamemodeId) == "raid" and State.RaidStartedAt == 0 then
@@ -9084,6 +9638,18 @@ end
 		end
 
 		if Peek(Modules.Results.HasMatchResults) and not Peek(Modules.Results.MatchOngoing) then
+			if
+				State.ResultSnapshot
+				and State.ResultSnapshot.gamemodeId == "raid"
+				and State.ResultSnapshot.status == "victory"
+				and (
+					os.clock() - State.ResultReceivedAt < 3
+					or (os.clock() - State.ResultReceivedAt < 30 and HasRaidChestToClaim())
+				)
+			then
+				return true, nil
+			end
+
 			if AcquireActionCooldown("ResultVote", 5) then
 				RecordRunResult(State, State.ResultSnapshot)
 				local Vote = (FarmSettings.Mode == "Progression" or FarmSettings.Mode == "Smart") and "lobby"
@@ -9720,6 +10286,222 @@ end
 		return Selected
 	end
 
+	local function SelectUpgradeGoal(
+		Champions: { [string]: any },
+		Equipped: { string },
+		Items: { [string]: number }
+	): any
+		local BestById = BestChampionUids(Champions)
+		local BannerId = SelectProgressionBanner(Champions)
+		local ChampionId = FarmSettings.ProgressionGoal
+
+		if ChampionId == "Auto" then
+			ChampionId = BestById.water_goddess
+					and (Champions[BestById.water_goddess].stars or 0) < 2
+					and "water_goddess"
+				or FarmSettings.ProgressionBannerTargets[BannerId]
+		else
+			for CandidateId, Banner in pairs(Modules.BannerConfig) do
+				if
+					typeof(Banner) == "table"
+					and (
+						table.find(Banner.legendaries or {}, ChampionId)
+						or table.find(Banner.mythics or {}, ChampionId)
+						or table.find(Banner.secrets or {}, ChampionId)
+					)
+				then
+					BannerId = CandidateId
+					break
+				end
+			end
+		end
+
+		if not ChampionId then
+			return { Kind = "complete", Reason = "No upgrade target remains" }
+		end
+
+		local Uid = BestById[ChampionId]
+		local Champion = Uid and Champions[Uid]
+		local Goal = {
+			Kind = "summon",
+			ChampionId = ChampionId,
+			BannerId = BannerId,
+			Uid = Uid,
+			Stars = Champion and Champion.stars or 0,
+			TargetStars = FarmSettings.ProgressionGoalStars,
+			MissingCopies = 1,
+			Reason = "Find " .. ChampionId,
+		}
+
+		if not Champion then
+			return Goal
+		end
+
+		if (Champion.stars or 0) < Goal.TargetStars then
+			local CostRead, StarCost = pcall(Modules.ChampionConfig.getStarUpCost, ChampionId, Champion.stars or 0)
+
+			if not CostRead or typeof(StarCost) ~= "number" then
+				Goal.Kind = "hold"
+				Goal.Reason = "Star cost unavailable: " .. tostring(StarCost)
+				return Goal
+			end
+
+			local OwnedWorth = 0
+
+			for CopyUid, Copy in pairs(Champions) do
+				if
+					CopyUid ~= Uid
+					and Copy.id == ChampionId
+					and not Copy.locked
+					and not Copy.shiny
+					and not table.find(Equipped, CopyUid)
+					and not next(Copy.traits or {})
+				then
+					local WorthRead, Worth = pcall(Modules.ChampionConfig.getStarWorth, ChampionId, Copy.stars or 0)
+
+					if WorthRead and typeof(Worth) == "number" then
+						OwnedWorth += Worth
+					end
+				end
+			end
+
+			Goal.MissingCopies = math.max(0, StarCost - OwnedWorth)
+			Goal.Kind = Goal.MissingCopies > 0 and "copies" or "ascend"
+			Goal.Reason = string.format(
+				"%s %d/%d stars; %d copy worth missing",
+				ChampionId,
+				Champion.stars or 0,
+				Goal.TargetStars,
+				Goal.MissingCopies
+			)
+			return Goal
+		end
+
+		local Recipe = Modules.EvolveRules.recipeFor(ChampionId)
+
+		if Recipe then
+			for _, Requirement in ipairs(Recipe.requirements) do
+				local Missing = math.max(0, Requirement.amount - (Items[Requirement.item_id] or 0))
+
+				if Missing > 0 then
+					Goal.Kind = "material"
+					Goal.MaterialId = Requirement.item_id
+					Goal.MaterialMissing = Missing
+					Goal.Reason = string.format("%s needs %d %s", ChampionId, Missing, Requirement.item_id)
+					return Goal
+				end
+			end
+
+			Goal.Kind = "evolve"
+			Goal.Reason = "Evolve " .. ChampionId
+			return Goal
+		end
+
+		Goal.Kind = "complete"
+		Goal.Reason = ChampionId .. " goal complete"
+		return Goal
+	end
+
+	SelectProgressionObjective = function(Preview: boolean?): (Job?, string?)
+		local Goal = State.ProgressionGoal
+
+		if not Goal then
+			return nil, "Upgrade goal unavailable"
+		end
+
+		if Goal.Kind == "material" then
+			local FarmObjective = FindMaterialSource(Goal.MaterialId)
+
+			return FarmObjective, Goal.Reason
+		end
+
+		if Goal.Kind == "copies" or Goal.Kind == "summon" then
+			local FarmObjective = SelectCurrencyObjective("gems", Preview)
+
+			return FarmObjective, Goal.Reason
+		end
+
+		return nil, Goal.Reason
+	end
+
+	local function SelectProgressionPurchase(Goal: any): any
+		if not State.Features.ProgressionSpend then
+			return { Kind = "hold", Reason = "Planned purchases disabled" }
+		end
+
+		local WantedId = Goal.Kind == "material" and Goal.MaterialId or nil
+		local Missing = Goal.Kind == "material" and Goal.MaterialMissing or 0
+
+		if Goal.Kind == "complete" and Goal.Uid == FarmSettings.Champion and State.Features.Traits then
+			local Champion = (ReadPlayerField("Champions") or {})[Goal.Uid]
+			local Wanted = false
+
+			for _, TraitId in pairs(Champion and Champion.traits or {}) do
+				Wanted = Wanted or table.find(FarmSettings.WantedTraits, TraitId) ~= nil
+			end
+
+			if not Wanted then
+				WantedId = "trait_tokens"
+				Missing = math.max(0, 10 - ((ReadPlayerField("Items") or {}).trait_tokens or 0))
+			end
+		end
+
+		if not WantedId or Missing < 1 then
+			return { Kind = "hold", Reason = "Current upgrade needs no shop purchase" }
+		end
+
+		local Items = ReadPlayerField("Items") or {}
+		local Best = nil
+		local BestCost = math.huge
+
+		for MerchantId, Merchant in pairs(Modules.Merchants.getAll()) do
+			if Modules.Merchants.isOpen(Merchant, workspace:GetServerTimeNow()) then
+				for OfferIndex, Offer in ipairs(Merchant.offers) do
+					if
+						Offer.itemId ~= WantedId
+						or not Modules.Merchants.isOfferUnlocked(Offer, ReadPlayerField("ClearedBosses"))
+					then
+						continue
+					end
+
+					local Quantity = Modules.Merchants.getPackSize(Offer)
+					local Price = Modules.Merchants.getTotalPrice(Offer, Quantity)
+					local Reserve = Merchant.currencyId == "gold" and GetGoldReserve()
+						or Merchant.currencyId == "raid_medal" and FarmSettings.ProgressionMerchantReserve
+						or 0
+					local WeeklyBuys = ReadPlayerField("MerchantWeeklyBuys") or {}
+					local WeeklyLeft = Modules.Merchants.weeklyLeft(
+						Offer,
+						WeeklyBuys[Modules.Merchants.weeklyKey(MerchantId, Offer.itemId)],
+						Modules.Quests.dailyWeekOf(workspace:GetServerTimeNow())
+					)
+
+					if
+						(WeeklyLeft == nil or WeeklyLeft >= Quantity)
+						and (Items[Merchant.currencyId] or 0) - Price >= Reserve
+						and State.MerchantSpent + Price <= FarmSettings.ProgressionMerchantBudget
+						and (Merchant.currencyId ~= "gold" or State.GoldSpent + Price <= FarmSettings.GoldBudget)
+						and Price / Quantity < BestCost
+					then
+						Best = {
+							Kind = "buy",
+							MerchantId = MerchantId,
+							OfferIndex = OfferIndex,
+							Quantity = Quantity,
+							Price = Price,
+							CurrencyId = Merchant.currencyId,
+							ItemId = WantedId,
+							Reason = "Buy " .. WantedId .. " for " .. Goal.ChampionId,
+						}
+						BestCost = Price / Quantity
+					end
+				end
+			end
+		end
+
+		return Best or { Kind = "hold", Reason = "No affordable shop offer for " .. WantedId }
+	end
+
 	local function SelectProgressionAction(): any
 		local Champions = ReadPlayerField("Champions") or {}
 		local Equipped = ReadPlayerField("EquippedChampions") or {}
@@ -9731,6 +10513,11 @@ end
 		then
 			return { Kind = "stop", Reason = "Game updated; review the progression plan" }
 		end
+
+		local Goal = SelectUpgradeGoal(Champions, Equipped, Items)
+
+		State.ProgressionGoal = Goal
+		State.ProgressionPurchase = SelectProgressionPurchase(Goal)
 
 		local FeedUid, FeedAmount = SelectProgressionFeed(Champions, Equipped, Items)
 
@@ -9750,7 +10537,19 @@ end
 			return { Kind = "dismantle", Copies = DismantleUids }
 		end
 
-		local BannerId = SelectProgressionBanner(Champions)
+		if State.ProgressionPurchase.Kind == "buy" then
+			return State.ProgressionPurchase
+		end
+
+		if Goal.Kind == "evolve" then
+			return { Kind = "evolve", Uid = Goal.Uid, BannerId = Goal.BannerId }
+		end
+
+		if Goal.Kind == "material" or Goal.Kind == "hold" or Goal.Kind == "complete" then
+			return { Kind = "farm", BannerId = Goal.BannerId }
+		end
+
+		local BannerId = Goal.BannerId or SelectProgressionBanner(Champions)
 		local Banner = Modules.BannerConfig[BannerId]
 		local Capacity = ReadPlayerField("ChampionStorageCapacity") or 0
 		local ChampionCount = 0
@@ -9815,6 +10614,42 @@ end
 
 			if Sent then
 				State.MaterialsUsed += #Plan.Copies
+			end
+		elseif Plan.Kind == "buy" then
+			SetActivityText("Buying " .. Plan.ItemId)
+			Sent, Error = InvokeGameRequest("PurchaseMerchantOffer", Plan.MerchantId, Plan.OfferIndex, Plan.Quantity)
+
+			if Sent then
+				State.MerchantSpent += Plan.Price
+				if Plan.CurrencyId == "gold" then
+					State.GoldSpent += Plan.Price
+				end
+			end
+		elseif Plan.Kind == "evolve" then
+			local Items = ReadPlayerField("Items") or {}
+			local Planned, Evolution =
+				pcall(Modules.EvolveRules.plan, ReadPlayerField("Champions") or {}, Items, Plan.Uid)
+
+			if not Planned or not Evolution then
+				return nil, "Evolution plan: " .. tostring(Evolution)
+			end
+
+			local Gold = -(Evolution.itemDeltas.gold or 0)
+
+			if
+				(Items.gold or 0) - Gold < GetGoldReserve()
+				or State.GoldSpent + Gold > FarmSettings.GoldBudget
+				or State.MaterialsUsed >= FarmSettings.MaterialBudget
+			then
+				return false, nil
+			end
+
+			SetActivityText("Evolving " .. State.ProgressionGoal.ChampionId)
+			Sent, Error = InvokeGameRequest("EvolveChampion", Plan.Uid)
+
+			if Sent then
+				State.GoldSpent += Gold
+				State.MaterialsUsed += 1
 			end
 		elseif Plan.Kind == "summon" then
 			SetActivityText("Summoning from " .. Plan.BannerId)
@@ -10404,6 +11239,13 @@ end
 			AdvanceStep = RecoverChampionTeam,
 		},
 		{
+			Name = "RaidLoot",
+			Guard = function(): boolean
+				return IsInPrivateRun() and State.Features.Loot
+			end,
+			AdvanceStep = OpenEligibleChests,
+		},
+		{
 			Name = "Continue",
 			Guard = function(): boolean
 				return State.Features.ContinueRuns
@@ -10644,10 +11486,16 @@ end
 			EncounterSwitches = State.EncounterSwitches,
 			Runs = State.Runs,
 			LastRaidBaseId = State.LastRaidBaseId,
+			LastRaidWildcardId = State.LastRaidWildcardId,
 			LastRaidAction = State.LastRaidAction,
+			LastRaidTier = State.LastRaidTier,
 			AdaptiveTier = State.AdaptiveTier,
+			RaidTierRecords = table.clone(State.RaidTierRecords),
+			RaidTierReviewedAt = State.RaidTierReviewedAt,
 			RaidWins = State.RaidWins,
 			RaidLosses = State.RaidLosses,
+			RaidChestRequests = State.RaidChestRequests,
+			RaidCooldownSeconds = RaidCooldownSeconds(),
 			LastRaidSeconds = State.LastRaidSeconds,
 			DirectorChoice = State.DirectorChoice,
 			DirectorReason = State.DirectorReason,
@@ -10656,6 +11504,9 @@ end
 			MaterialTarget = FarmSettings.MaterialTarget,
 			TeamPreset = FarmSettings.TeamPreset,
 			ProgressionAction = State.ProgressionAction,
+			ProgressionGoal = State.ProgressionGoal,
+			ProgressionPurchase = State.ProgressionPurchase,
+			FailureMemory = table.clone(State.FailureMemory),
 			ProgressionBanner = FarmSettings.Banner,
 			CardChoice = State.CardChoice,
 			CardMode = FarmSettings.CardMode,
@@ -10985,6 +11836,7 @@ end
 				"Loot",
 				"Target",
 				"Raids",
+				"Progression",
 				"Materials",
 				"Quests",
 				"Upgrades",
@@ -10996,6 +11848,7 @@ end
 				"Training",
 				"Loot",
 				"Quests",
+				"Progression",
 				"Bosses",
 				"Mobs",
 				"Raids",
@@ -11079,6 +11932,7 @@ end
 				local Allowed = {
 					Target = true,
 					Materials = true,
+					Progression = true,
 					Coins = true,
 					Gems = true,
 					Raids = true,
@@ -11099,7 +11953,7 @@ end
 
 					if not Allowed[Priority] or Seen[Priority] then
 						RecordFarmError(
-							"Use each job once: Target, Materials, Coins, Gems, Raids, Quests, Missions, Bosses, Mobs, "
+							"Use each job once: Target, Progression, Materials, Coins, Gems, Raids, Quests, Missions, Bosses, Mobs, "
 								.. "Rewards, Training, Loot, Upgrades"
 						)
 						return
@@ -11131,6 +11985,9 @@ end
 			end,
 		})
 		DecisionParagraph = PriorityChoices:Paragraph({ Title = "Recent decisions", Desc = "No decisions yet" })
+		UpgradeParagraph = PriorityChoices:Paragraph({ Title = "Next upgrade", Desc = "Checking your team" })
+		GoalPurchaseParagraph = PriorityChoices:Paragraph({ Title = "Shop decision", Desc = "No purchase planned" })
+		RaidRecordParagraph = PriorityChoices:Paragraph({ Title = "Raid tier", Desc = "No raid measured yet" })
 		local MaterialChoices = SmartTab:Section("Material routes")
 		local MaterialIds = { "Selected evolution" }
 
@@ -11163,7 +12020,7 @@ end
 
 		SmartChoices:Toggle({
 			Title = "Adjust raid tier",
-			Desc = "Raises after three wins; lowers after losses or slow runs",
+			Desc = "Picks the raid tier with the best measured return",
 			Value = FarmSettings.AdaptiveRaidTier,
 			Callback = function(Enabled: boolean): ()
 				FarmSettings.AdaptiveRaidTier = Enabled
@@ -11182,6 +12039,9 @@ end
 				FarmSettings.TeamPreset = TeamPreset
 			end,
 		})
+		local FailureChoices = SmartTab:Section("Failed fights")
+		AddSettingsSlider(FailureChoices, "FailureWaitSeconds", "First retry wait", 30, 900, 30)
+		AddSettingsSlider(FailureChoices, "FailureMaximumSeconds", "Longest retry wait", 300, 7200, 300)
 		local SpendingChoices = SmartTab:Section("Spending plan")
 
 		SpendingParagraph = SpendingChoices:Paragraph({
@@ -11495,6 +12355,26 @@ end
 			end,
 		})
 		AddSettingsSlider(RunSetup, "RaidTier", "Raid tier", 1, 20, 1)
+		local RaidRewardChoices = RunsTab:Section("Raid reward goals")
+		AddSettingsSlider(RaidRewardChoices, "RaidReviewSeconds", "Retry a hard tier after", 300, 7200, 300)
+		for _, Reward in ipairs({
+			{ Key = "Gems", Title = "Value gems", Maximum = 5, Step = 0.25 },
+			{ Key = "Medals", Title = "Value raid medals", Maximum = 100, Step = 5 },
+			{ Key = "TraitTokens", Title = "Value rerolls", Maximum = 1000, Step = 50 },
+		}) do
+			RaidRewardChoices:Slider({
+				Title = Reward.Title,
+				Step = Reward.Step,
+				Value = {
+					Min = 0,
+					Max = Reward.Maximum,
+					Default = FarmSettings.RaidRewardWeights[Reward.Key],
+				},
+				Callback = function(Weight: number): ()
+					FarmSettings.RaidRewardWeights[Reward.Key] = tonumber(Weight) or 0
+				end,
+			})
+		end
 		local CardChoices = RunsTab:Section("Raid cards")
 		local CardNames = { "None" }
 		local CardDescriptions = {}
@@ -11601,7 +12481,7 @@ end
 			"Open nearby eligible chests",
 			"Checks claim eligibility and key availability"
 		)
-		AddSettingsSlider(ChestChoices, "KeyChestLimit", "Key chest requests per session", 0, 50, 1)
+		AddSettingsSlider(ChestChoices, "KeyChestLimit", "Key chests per session (0 = no limit)", 0, 50, 1)
 		AddSettingsSlider(ChestChoices, "KeyReserve", "Keep raid keys", 0, 50, 1)
 		local RepairChoices = QuestTab:Section("Gate repairs")
 		AddFeatureToggle(
@@ -11763,6 +12643,28 @@ end
 			"Auto progression",
 			"Trains your team and summons as gems come in"
 		)
+		local UpgradeGoals = { "Auto" }
+
+		for _, ChampionId in ipairs(FarmSettings.ProgressionAscendOrder) do
+			table.insert(UpgradeGoals, ChampionId)
+		end
+
+		ProgressionChoices:Dropdown({
+			Title = "Next champion",
+			Values = UpgradeGoals,
+			Value = FarmSettings.ProgressionGoal,
+			Callback = function(ChampionId: string): ()
+				FarmSettings.ProgressionGoal = ChampionId
+			end,
+		})
+		AddFeatureToggle(
+			ProgressionChoices,
+			"ProgressionSpend",
+			"Goal purchases",
+			"Buys supplies when your next upgrade needs them"
+		)
+		AddSettingsSlider(ProgressionChoices, "ProgressionMerchantReserve", "Keep raid medals", 0, 10000, 100)
+		AddSettingsSlider(ProgressionChoices, "ProgressionMerchantBudget", "Shop spending limit", 0, 10000, 100)
 		local SummonChoices = TeamTab:Section("Summoning")
 
 		SummonChoices:Paragraph({
@@ -12228,38 +13130,48 @@ end
 		Network.MatchResults_Snapshot.OnClientEvent:Connect(function(Snapshot: any): ()
 			State.ResultSnapshot = Snapshot
 			if RecordRunResult(State, Snapshot) then
+				State.ResultReceivedAt = os.clock()
+				if Snapshot.gamemodeId == "stage" and typeof(Snapshot.activityId) == "string" then
+					local MissionObjective = { Kind = "mission", MissionId = Snapshot.activityId }
+
+					if Snapshot.status == "defeat" then
+						RecordObjectiveFailure(MissionObjective, "mission defeat")
+						State.CurrencyMissionUntil[Snapshot.activityId] = os.time()
+					elseif Snapshot.status == "victory" then
+						ClearObjectiveFailure(MissionObjective)
+					end
+				end
+
 				if Snapshot.gamemodeId == "raid" then
 					State.RaidRetreats = 0
 					State.RetreatUntil = 0
 					State.LastRaidSeconds = State.RaidStartedAt > 0 and math.floor(os.clock() - State.RaidStartedAt)
 						or 0
+					RecordRaidTierOutcome(Snapshot)
 					if Snapshot.status == "victory" then
 						State.RaidWins += 1
 						State.RaidLosses = 0
-						if
-							FarmSettings.AdaptiveRaidTier
-							and FarmSettings.SlowRaidSeconds > 0
-							and State.LastRaidSeconds > FarmSettings.SlowRaidSeconds
-						then
-							State.AdaptiveTier = math.max(1, State.AdaptiveTier - 1)
-							State.RaidWins = 0
-							RecordSessionMessage("Slow raid: tier lowered to " .. State.AdaptiveTier)
-						elseif FarmSettings.AdaptiveRaidTier and State.RaidWins >= 3 then
-							local Standing = Peek(Modules.Offers.Standing)
-							local OpenedTier = Standing and Standing.opened_tier or State.AdaptiveTier
-
-							State.AdaptiveTier = math.min(State.AdaptiveTier + 1, OpenedTier)
-							State.RaidWins = 0
-							RecordSessionMessage("Raid tier raised to " .. State.AdaptiveTier)
-						end
 					elseif Snapshot.status == "defeat" then
 						State.RaidLosses += 1
 						State.RaidWins = 0
-						if FarmSettings.AdaptiveRaidTier then
-							State.AdaptiveTier = math.max(1, State.AdaptiveTier - 1)
-							RecordSessionMessage("Raid tier lowered to " .. State.AdaptiveTier)
-						end
 						State.RaidStartedAt = 0
+					end
+
+					if FarmSettings.AdaptiveRaidTier then
+						local Standing = Peek(Modules.Offers.Standing)
+						local OpenedTier = Standing and Standing.opened_tier or State.AdaptiveTier
+						local PreviousTier = State.AdaptiveTier
+
+						State.AdaptiveTier = SelectRewardTier(State.LastRaidBaseId, OpenedTier)
+						if
+							FarmSettings.SlowRaidSeconds > 0
+							and State.LastRaidSeconds > FarmSettings.SlowRaidSeconds
+						then
+							State.AdaptiveTier = math.max(1, math.min(State.AdaptiveTier, PreviousTier - 1))
+						end
+						if State.AdaptiveTier ~= PreviousTier then
+							RecordSessionMessage("Raid tier selected: " .. State.AdaptiveTier)
+						end
 					end
 				end
 
@@ -12419,6 +13331,31 @@ end
 
 						DecisionParagraph:SetDesc(table.concat(Recent, "\n"))
 					end
+					if UpgradeParagraph then
+						UpgradeParagraph:SetDesc(
+							State.ProgressionGoal and State.ProgressionGoal.Reason or "Checking your team"
+						)
+					end
+					if GoalPurchaseParagraph then
+						GoalPurchaseParagraph:SetDesc(
+							State.ProgressionPurchase and State.ProgressionPurchase.Reason or "No purchase planned"
+						)
+					end
+					if RaidRecordParagraph then
+						local Tier = State.AdaptiveTier
+						local Record = State.RaidTierRecords[tostring(Tier)]
+						RaidRecordParagraph:SetDesc(
+							Record
+									and string.format(
+										"Tier %d | %d wins, %d losses | %ds average",
+										Tier,
+										Record.Wins,
+										Record.Losses,
+										math.floor(Record.Seconds / math.max(1, Record.Attempts))
+									)
+								or string.format("Tier %d | no runs measured", Tier)
+						)
+					end
 					if MaterialProgressParagraph then
 						local MaterialObjective, MaterialReason = SelectMaterialObjective()
 						local Route = "Waiting"
@@ -12561,6 +13498,7 @@ end
 				"MaterialsUsed",
 				"MerchantSpent",
 				"KeyChests",
+				"RaidChestRequests",
 				"ElapsedBefore",
 				"CurrencyRouteAt",
 				"CurrencyEarnedAtStart",
@@ -12568,6 +13506,8 @@ end
 				"CurrencyLastEarned",
 				"CurrencyLastAt",
 				"CurrencyMissionRunCount",
+				"LastRaidTier",
+				"RaidTierReviewedAt",
 			}) do
 				if typeof(Saved[CounterName]) == "number" then
 					State[CounterName] = Saved[CounterName]
@@ -12576,8 +13516,11 @@ end
 
 			State.LastRun = Saved.LastRun or ""
 			State.LastRaidBaseId = Saved.LastRaidBaseId or ""
+			State.LastRaidWildcardId = Saved.LastRaidWildcardId or ""
 			State.LastRaidAction = Saved.LastRaidAction or ""
 			State.AdaptiveTier = Saved.AdaptiveTier or State.AdaptiveTier
+			State.RaidTierRecords = Saved.RaidTierRecords or {}
+			State.FailureMemory = Saved.FailureMemory or {}
 			State.RaidWins = Saved.RaidWins or 0
 			State.RaidLosses = Saved.RaidLosses or 0
 			State.CurrencyRoute = Saved.CurrencyRoute
@@ -12633,6 +13576,12 @@ if Profile.FarmSettings.ResumeAfterTeleport ~= false then
 	end
 end
 
+local PreviousSession = getgenv()["Unnamed Script"]
+local PreviousState = typeof(PreviousSession) == "table" and PreviousSession.State or nil
+if PreviousState and not PreviousState.Enabled then
+	PreviousState = nil
+end
+
 if LocalPlayer then
 	getgenv().UnnamedScriptResumePending = {
 		GameId = game.GameId,
@@ -12640,7 +13589,19 @@ if LocalPlayer then
 		Expires = os.time() + 3600,
 		Enabled = Profile.AutoStart ~= false,
 		FarmSettings = Profile.FarmSettings,
-		Features = Profile.Features,
+		Features = PreviousState and table.clone(PreviousState.Features) or Profile.Features,
+		Runs = PreviousState and PreviousState.Runs or 0,
+		Orders = PreviousState and PreviousState.Orders or 0,
+		Pulls = PreviousState and PreviousState.Pulls or 0,
+		AdaptiveTier = PreviousState and PreviousState.AdaptiveTier or Profile.FarmSettings.RaidTier,
+		LastRaidTier = PreviousState and PreviousState.LastRaidTier or 0,
+		LastRaidWildcardId = PreviousState and PreviousState.LastRaidWildcardId or "",
+		RaidTierRecords = PreviousState and table.clone(PreviousState.RaidTierRecords or {}) or {},
+		RaidTierReviewedAt = PreviousState and PreviousState.RaidTierReviewedAt or 0,
+		RaidWins = PreviousState and PreviousState.RaidWins or 0,
+		RaidLosses = PreviousState and PreviousState.RaidLosses or 0,
+		CurrencyMissionUntil = PreviousState and table.clone(PreviousState.CurrencyMissionUntil or {}) or {},
+		FailureMemory = PreviousState and table.clone(PreviousState.FailureMemory or {}) or {},
 	}
 end
 
@@ -12678,11 +13639,13 @@ local FarmSettingsDefaults = {
 	GemReserve = 500,
 	SummonBudget = 100,
 	MaterialBudget = 10,
-	ProgressionPlaceVersion = 54,
+	ProgressionPlaceVersion = 56,
 	ProgressionPlaceId = 78266264678775,
 	ProgressionGemReserve = 1000,
 	ProgressionStorageMargin = 8,
 	ProgressionFeedBatch = 25,
+	ProgressionGoal = "Auto",
+	ProgressionGoalStars = 2,
 	ProgressionBannerOrder = { "city", "ninja", "alien", "pirate" },
 	ProgressionBannerTargets = {
 		city = "solo_hunter",
@@ -12716,6 +13679,7 @@ local FarmSettingsDefaults = {
 		"Loot",
 		"Target",
 		"Raids",
+		"Progression",
 		"Materials",
 		"Quests",
 		"Upgrades",
@@ -12730,7 +13694,13 @@ local FarmSettingsDefaults = {
 	CurrencyRouteSeconds = 90,
 	GemRoute = "Smart",
 	AdaptiveRaidTier = false,
+	RaidReviewSeconds = 1800,
+	RaidRewardWeights = { Gems = 1, Medals = 25, TraitTokens = 250 },
 	SlowRaidSeconds = 0,
+	FailureWaitSeconds = 120,
+	FailureMaximumSeconds = 3600,
+	ProgressionMerchantReserve = 1000,
+	ProgressionMerchantBudget = 1000,
 	TeamPreset = "Balanced",
 	World = "Current",
 	Enemy = "Any",
@@ -18308,6 +19278,7 @@ type Job = {
 	DropChance: number?,
 	DropAmount: number?,
 	RaidId: string?,
+	RaidTier: number?,
 }
 
 local function CreateFarmSession(): (any?, string?)
@@ -18391,6 +19362,7 @@ local function CreateFarmSession(): (any?, string?)
 		LevelCap = ReplicatedStorage.Shared.ChampionLevelCap,
 		EvolveRules = ReplicatedStorage.Shared.EvolveRules,
 		ChampionRules = ReplicatedStorage.Shared.ChampionRules,
+		ChampionConfig = ReplicatedStorage.Config.ChampionConfig,
 		ShinyRules = ReplicatedStorage.Shared.ShinyTransferRules,
 		TraitDefs = ReplicatedStorage.Shared.TraitDefs,
 		Recipes = ReplicatedStorage.Config.CraftingRecipes,
@@ -18513,6 +19485,7 @@ local function CreateFarmSession(): (any?, string?)
 		LastRun = "",
 		ResultSnapshot = nil,
 		LastRaidBaseId = "",
+		LastRaidWildcardId = "",
 		LastRaidAction = "",
 		CardChoice = "",
 		DirectorChoice = "",
@@ -18522,7 +19495,15 @@ local function CreateFarmSession(): (any?, string?)
 		RaidLosses = 0,
 		RaidStartedAt = 0,
 		LastRaidSeconds = 0,
+		ResultReceivedAt = 0,
+		RaidChestRequestedAt = 0,
 		AdaptiveTier = FarmSettings.RaidTier,
+		RaidTierRecords = {},
+		RaidTierReviewedAt = 0,
+		LastRaidTier = 0,
+		ProgressionGoal = nil,
+		ProgressionPurchase = nil,
+		FailureMemory = {},
 		BossReadyAt = {} :: { [string]: number },
 		UnavailableUntil = {} :: { [string]: number },
 		Orders = 0,
@@ -18541,6 +19522,7 @@ local function CreateFarmSession(): (any?, string?)
 		CurrencyReadFailures = {} :: { [string]: boolean },
 		MerchantSpent = 0,
 		KeyChests = 0,
+		RaidChestRequests = 0,
 		Target = nil :: Candidate?,
 		TargetHealth = 0,
 		TargetChangedAt = 0,
@@ -18581,6 +19563,7 @@ local function CreateFarmSession(): (any?, string?)
 			Dismantle = false,
 			Boosters = false,
 			Merchant = false,
+			ProgressionSpend = false,
 			Upgrades = false,
 			AutoProgression = false,
 		},
@@ -18594,6 +19577,9 @@ local function CreateFarmSession(): (any?, string?)
 	local ErrorParagraph = nil
 	local SessionParagraph = nil
 	local DecisionParagraph = nil
+	local UpgradeParagraph = nil
+	local GoalPurchaseParagraph = nil
+	local RaidRecordParagraph = nil
 	local MaterialProgressParagraph = nil
 	local SpendingParagraph = nil
 	local WebhookStatusParagraph = nil
@@ -18940,6 +19926,262 @@ local function CreateFarmSession(): (any?, string?)
 		return Source and Peek(Source) or nil
 	end
 
+	local function ReadTeamScore(): number
+		local Champions = ReadPlayerField("Champions") or {}
+		local TeamScore = 0
+
+		for _, Uid in ipairs(ReadPlayerField("EquippedChampions") or {}) do
+			local Champion = Champions[Uid]
+
+			if Champion then
+				local Ranked, Score = pcall(Modules.Ranking.score, Champion)
+
+				if Ranked and typeof(Score) == "number" then
+					TeamScore += Score
+				end
+			end
+		end
+
+		return TeamScore
+	end
+
+	local function ObjectiveKey(FarmObjective: Job): string
+		return table.concat({
+			FarmObjective.Kind,
+			FarmObjective.Kind == "mission" and "" or FarmObjective.World or "",
+			FarmObjective.MissionId or FarmObjective.EnemyId or FarmObjective.CampId or FarmObjective.RaidId or "",
+		}, ":")
+	end
+
+	local function RecordObjectiveFailure(FarmObjective: Job, Reason: string): ()
+		local Key = ObjectiveKey(FarmObjective)
+		local Previous = State.FailureMemory[Key]
+		local TeamScore = ReadTeamScore()
+		local Improved = Previous and Previous.TeamScore > 0 and TeamScore > Previous.TeamScore * 1.15
+		local FailureCount = Improved and 1 or (Previous and Previous.Count or 0) + 1
+		local FirstWait = FarmObjective.Kind == "mission" and math.max(900, FarmSettings.FailureWaitSeconds)
+			or FarmSettings.FailureWaitSeconds
+		local WaitSeconds = math.min(FarmSettings.FailureMaximumSeconds, FirstWait * 2 ^ math.min(FailureCount - 1, 8))
+
+		State.FailureMemory[Key] = {
+			Count = FailureCount,
+			Until = os.time() + WaitSeconds,
+			TeamScore = TeamScore,
+			Reason = Reason,
+			LastAt = os.time(),
+		}
+		RecordSessionMessage(string.format("%s paused for %ds: %s", Key, WaitSeconds, Reason))
+	end
+
+	local function ObjectivePaused(FarmObjective: Job): (boolean, string?)
+		local Key = ObjectiveKey(FarmObjective)
+		local Failure = State.FailureMemory[Key]
+
+		if not Failure then
+			return false, nil
+		end
+
+		if Failure.TeamScore > 0 and ReadTeamScore() > Failure.TeamScore * 1.15 then
+			State.FailureMemory[Key] = nil
+			return false, nil
+		end
+
+		if Failure.Until <= os.time() then
+			return false, nil
+		end
+
+		return true, Failure.Reason
+	end
+
+	local function ClearObjectiveFailure(FarmObjective: Job): ()
+		State.FailureMemory[ObjectiveKey(FarmObjective)] = nil
+	end
+
+	local function RaidCooldownSeconds(): number
+		local EndsAt = ReadPlayerField("RaidCooldownEndsAt")
+
+		if typeof(EndsAt) ~= "number" or EndsAt ~= EndsAt then
+			return 0
+		end
+
+		return math.max(0, EndsAt - workspace:GetServerTimeNow())
+	end
+
+	local function RaidTeamAllowed(RaidOffer: any): boolean
+		local Wildcard = Modules.RaidRun.getWildcard(RaidOffer.wildcardId)
+
+		if not Wildcard then
+			return false
+		end
+
+		local BannedClasses = {}
+
+		for _, Modifier in ipairs(Wildcard.modifiers or {}) do
+			if Modifier.kind == "classBan" then
+				BannedClasses[Modifier.class] = true
+			end
+		end
+
+		if not next(BannedClasses) then
+			return true
+		end
+
+		local Champions = ReadPlayerField("Champions") or {}
+
+		for _, Uid in ipairs(ReadPlayerField("EquippedChampions") or {}) do
+			local Champion = Champions[Uid]
+
+			if Champion and BannedClasses[Modules.CharacterDefs.get(Champion.id).class] then
+				return false
+			end
+		end
+
+		return true
+	end
+
+	local function ReadRaidChestRewards(BaseId: string, Tier: number): { [string]: number }
+		local RewardsRead, Rewards = pcall(Modules.RaidRun.chestAmounts, BaseId, Tier)
+		local Amounts = {}
+
+		if not RewardsRead or typeof(Rewards) ~= "table" then
+			RecordFarmError("Raid chest estimate: " .. tostring(Rewards))
+			return Amounts
+		end
+
+		for _, Reward in ipairs(Rewards) do
+			if typeof(Reward.itemId) == "string" and typeof(Reward.amount) == "number" then
+				Amounts[Reward.itemId] = (Amounts[Reward.itemId] or 0) + Reward.amount
+			end
+		end
+
+		return Amounts
+	end
+
+	local function RaidTierReturn(BaseId: string, Tier: number): number
+		if BaseId == "" then
+			return 0
+		end
+
+		local Rewards = ReadRaidChestRewards(BaseId, Tier)
+		local Weights = FarmSettings.RaidRewardWeights
+		local Record = State.RaidTierRecords[tostring(Tier)]
+
+		if Record and Record.Wins > 0 and Record.Gems + Record.Medals + Record.TraitTokens > 0 then
+			Rewards = {
+				gems = Record.Gems > 0 and Record.Gems / Record.Wins or Rewards.gems,
+				raid_medal = Record.Medals > 0 and Record.Medals / Record.Wins or Rewards.raid_medal,
+				trait_tokens = Record.TraitTokens > 0 and Record.TraitTokens / Record.Wins or Rewards.trait_tokens,
+			}
+		end
+
+		local RewardScore = (Rewards.gems or 0) * (Weights.Gems or 0)
+			+ (Rewards.raid_medal or 0) * (Weights.Medals or 0)
+			+ (Rewards.trait_tokens or 0) * (Weights.TraitTokens or 0)
+		local Attempts = Record and Record.Attempts or 0
+		local Wins = Record and Record.Wins or 0
+		local WinChance = (Wins + 1) / (Attempts + 2)
+		local AverageSeconds = Attempts > 0 and Record.Seconds / Attempts or 240
+		local CycleSeconds = math.max(240, AverageSeconds)
+
+		return RewardScore * WinChance * 3600 / CycleSeconds
+	end
+
+	local function SelectRewardTier(BaseId: string, OpenedTier: number): number
+		if BaseId == "" then
+			return State.AdaptiveTier
+		end
+
+		local HighestTier = math.clamp(FarmSettings.RaidTier, 1, OpenedTier)
+		local CurrentTier = math.clamp(State.AdaptiveTier, 1, HighestTier)
+		local CurrentRecord = State.RaidTierRecords[tostring(CurrentTier)]
+		local HigherTier = CurrentTier + 1
+
+		if HigherTier <= HighestTier and CurrentRecord and CurrentRecord.Wins >= 3 then
+			local HigherRecord = State.RaidTierRecords[tostring(HigherTier)]
+			local Reviewed = not HigherRecord
+				or (
+					os.time() - (HigherRecord.LastLossAt or 0) >= FarmSettings.RaidReviewSeconds
+					and ReadTeamScore() > (HigherRecord.TeamScore or 0) * 1.15
+				)
+
+			if Reviewed and os.time() - State.RaidTierReviewedAt >= FarmSettings.RaidReviewSeconds then
+				State.RaidTierReviewedAt = os.time()
+				return HigherTier
+			end
+		end
+
+		local BestTier = CurrentTier
+		local BestReturn = RaidTierReturn(BaseId, CurrentTier)
+
+		for Tier = math.max(1, CurrentTier - 1), math.min(HighestTier, CurrentTier + 1) do
+			local Record = State.RaidTierRecords[tostring(Tier)]
+
+			if Tier > CurrentTier and (not Record or Record.Attempts == 0) then
+				continue
+			end
+
+			local ReturnPerHour = RaidTierReturn(BaseId, Tier)
+
+			if ReturnPerHour > BestReturn * 1.05 then
+				BestTier = Tier
+				BestReturn = ReturnPerHour
+			end
+		end
+
+		return BestTier
+	end
+
+	local function RecordRaidTierOutcome(Snapshot: any): ()
+		if Snapshot.status ~= "victory" and Snapshot.status ~= "defeat" then
+			return
+		end
+
+		if typeof(Snapshot.activityId) == "string" then
+			local Parsed, Base, ActivityTier = pcall(Modules.RaidRun.parseActivityId, Snapshot.activityId)
+
+			if Parsed and Base and typeof(ActivityTier) == "number" then
+				State.LastRaidBaseId = Base.id
+				State.LastRaidTier = ActivityTier
+			end
+		end
+
+		local Tier = State.LastRaidTier > 0 and State.LastRaidTier or State.AdaptiveTier
+		local Record = State.RaidTierRecords[tostring(Tier)]
+			or {
+				Attempts = 0,
+				Wins = 0,
+				Losses = 0,
+				Seconds = 0,
+				Gems = 0,
+				Medals = 0,
+				TraitTokens = 0,
+			}
+		local Duration = tonumber(Snapshot.clearTimeSeconds) or State.LastRaidSeconds
+
+		Record.Attempts += 1
+		Record.Seconds += math.max(1, Duration)
+		Record.TeamScore = ReadTeamScore()
+		Record.LastAt = os.time()
+		if Snapshot.status == "victory" then
+			Record.Wins += 1
+		elseif Snapshot.status == "defeat" then
+			Record.Losses += 1
+			Record.LastLossAt = os.time()
+		end
+
+		for _, Reward in ipairs(Snapshot.rewards or {}) do
+			if Reward.itemId == "gems" then
+				Record.Gems += tonumber(Reward.amount) or 0
+			elseif Reward.itemId == "raid_medal" then
+				Record.Medals += tonumber(Reward.amount) or 0
+			elseif Reward.itemId == "trait_tokens" then
+				Record.TraitTokens += tonumber(Reward.amount) or 0
+			end
+		end
+
+		State.RaidTierRecords[tostring(Tier)] = Record
+	end
+
 	local function ReservedMaterialCount(MaterialId: string): number
 		if FarmSettings.MaterialId == MaterialId then
 			return FarmSettings.MaterialTarget
@@ -19214,13 +20456,18 @@ local function CreateFarmSession(): (any?, string?)
 				RetreatCount = State.RetreatCount,
 				LastRun = State.LastRun,
 				LastRaidBaseId = State.LastRaidBaseId,
+				LastRaidWildcardId = State.LastRaidWildcardId,
 				LastRaidAction = State.LastRaidAction,
+				LastRaidTier = State.LastRaidTier,
 				AdaptiveTier = State.AdaptiveTier,
+				RaidTierRecords = State.RaidTierRecords,
+				RaidTierReviewedAt = State.RaidTierReviewedAt,
 				RaidWins = State.RaidWins,
 				RaidLosses = State.RaidLosses,
 				ElapsedBefore = Elapsed,
 				MerchantSpent = State.MerchantSpent,
 				KeyChests = State.KeyChests,
+				RaidChestRequests = State.RaidChestRequests,
 				CurrencyRoute = State.CurrencyRoute,
 				CurrencyRouteAt = State.CurrencyRouteAt,
 				CurrencyEarnedAtStart = State.CurrencyEarnedAtStart,
@@ -19231,6 +20478,7 @@ local function CreateFarmSession(): (any?, string?)
 				CurrencyMissionUntil = State.CurrencyMissionUntil,
 				CurrencyMissionRunCount = State.CurrencyMissionRunCount,
 				CurrencyReadFailures = State.CurrencyReadFailures,
+				FailureMemory = State.FailureMemory,
 			})
 		)
 
@@ -19572,6 +20820,17 @@ end
 				continue
 			end
 
+			if
+				not IsInPrivateRun()
+				and ObjectivePaused({
+					Kind = "kill",
+					World = ReadCurrentWorld(),
+					EnemyId = Names[1],
+				})
+			then
+				continue
+			end
+
 			local Distance = (Summary.centroid - HumanoidRootPart.Position).Magnitude
 
 			if Distance > FarmSettings.FarmRadius and not IsInPrivateRun() then
@@ -19841,6 +21100,15 @@ end
 		State.Target = Target
 		if os.clock() - State.TargetChangedAt > FarmSettings.TargetStallSeconds then
 			State.Skipped[Target.Pack] = os.clock() + FarmSettings.TargetSkipSeconds
+			if IsInPrivateRun() and State.Job and State.Job.Kind == "mission" then
+				RecordObjectiveFailure(State.Job, "fight stopped progressing")
+			elseif not IsInPrivateRun() and Target.Names[1] then
+				RecordObjectiveFailure({
+					Kind = "kill",
+					World = ReadCurrentWorld(),
+					EnemyId = Target.Names[1],
+				}, "fight stopped progressing")
+			end
 			StopCombatOrders()
 			RecordSessionMessage("Skipped a fight that stopped progressing")
 			return true, nil
@@ -20036,6 +21304,19 @@ end
 			if Modules.QuestLogic.getQuestState(QuestId, QuestContext) == "in_progress" then
 				local FarmObjective = ResolveQuestObjective(QuestId, QuestContext)
 
+				if FarmObjective and FarmObjective.Kind == "mission" then
+					local MissionId = FarmObjective.MissionId
+					local AvailableAt = MissionId and State.CurrencyMissionUntil[MissionId] or 0
+
+					if AvailableAt > os.time() then
+						continue
+					end
+				end
+
+				if FarmObjective and FarmObjective.Kind == "raid" and RaidCooldownSeconds() > 0 then
+					continue
+				end
+
 				if FarmObjective and FarmObjective.Kind == "boss" then
 					local Gate = FarmObjective.World and Modules.Repairs.forBossGate(FarmObjective.World)
 
@@ -20171,7 +21452,11 @@ end
 			return Routes[1]
 		end
 
-		for _, RaidOffer in ipairs(Peek(Modules.Offers.OfferedPairs) or {}) do
+		for _, RaidOffer in ipairs(RaidCooldownSeconds() <= 0 and Peek(Modules.Offers.OfferedPairs) or {}) do
+			if not RaidTeamAllowed(RaidOffer) then
+				continue
+			end
+
 			local RaidBase = Modules.RaidRun.getBase(RaidOffer.baseId)
 
 			if RaidBase and RaidBase.rewards then
@@ -20312,6 +21597,7 @@ end
 	end
 
 	local SelectCurrencyObjective: (string, boolean?) -> (Job?, string?)
+	local SelectProgressionObjective: (boolean?) -> (Job?, string?)
 
 	local function SelectPriorityObjective(Preview: boolean?, OnlyPriority: string?): (Job?, string?)
 		ObserveBossRespawns()
@@ -20349,6 +21635,8 @@ end
 				end
 			elseif Priority == "Materials" then
 				FarmObjective, Reason = SelectMaterialObjective()
+			elseif Priority == "Progression" and State.Features.AutoProgression then
+				FarmObjective, Reason = SelectProgressionObjective(Preview)
 			elseif Priority == "Coins" then
 				FarmObjective, Reason = SelectCurrencyObjective("gold", Preview)
 			elseif Priority == "Gems" then
@@ -20358,13 +21646,18 @@ end
 				local Standing = Peek(Modules.Offers.Standing)
 				local RaidTier = FarmSettings.AdaptiveRaidTier and State.AdaptiveTier or FarmSettings.RaidTier
 
-				if Standing and RaidTier <= Standing.opened_tier then
+				if Standing and RaidTier <= Standing.opened_tier and RaidCooldownSeconds() <= 0 then
 					for _, RaidOffer in ipairs(Offered) do
-						if FarmSettings.Raid == "Rotation" or RaidOffer.baseId == FarmSettings.Raid then
+						if
+							RaidTeamAllowed(RaidOffer)
+							and (FarmSettings.Raid == "Rotation" or RaidOffer.baseId == FarmSettings.Raid)
+						then
 							FarmObjective = { Kind = "raid" }
 							break
 						end
 					end
+				elseif RaidCooldownSeconds() > 0 then
+					Reason = string.format("Raids ready in %ds", math.ceil(RaidCooldownSeconds()))
 				end
 			elseif Priority == "Quests" and State.Features.Quests then
 				FarmObjective = SelectQuestObjective()
@@ -20411,6 +21704,13 @@ end
 			end
 
 			if FarmObjective then
+				local Paused, FailureReason = ObjectivePaused(FarmObjective)
+
+				if Paused then
+					Explanation = Priority .. " waits after " .. tostring(FailureReason)
+					continue
+				end
+
 				local Choice = string.format("%d. %s", PriorityIndex, Priority)
 
 				if not Preview and State.DirectorChoice ~= Choice then
@@ -20453,6 +21753,7 @@ end
 			FarmObjective.Kind,
 			FarmObjective.World or "",
 			FarmObjective.CampId or FarmObjective.RaidId or FarmObjective.MissionId or "",
+			FarmObjective.Kind == "raid" and tostring(FarmObjective.RaidTier or State.AdaptiveTier) or "",
 		}, ":")
 	end
 
@@ -20553,6 +21854,7 @@ end
 			and CurrentRoute.CurrencyId == CurrencyId
 			and CurrentRoute.Kind == "mission"
 			and State.Runs == State.CurrencyMissionRunCount
+			and not ObjectivePaused(CurrentRoute)
 		then
 			return CurrentRoute, "Finishing " .. (CurrentRoute.MissionId or "mission")
 		end
@@ -20565,7 +21867,13 @@ end
 			for _, Mission in ipairs(Modules.Missions.getAll()) do
 				local Gems = EstimateCurrencyDrops(Mission.rewards, "gems")
 
-				if Gems > BestGems and (State.CurrencyMissionUntil[Mission.id] or 0) < os.time() then
+				local MissionObjective = { Kind = "mission", World = Mission.worldId, MissionId = Mission.id }
+
+				if
+					Gems > BestGems
+					and (State.CurrencyMissionUntil[Mission.id] or 0) < os.time()
+					and not ObjectivePaused(MissionObjective)
+				then
 					local MissionRead, Refusal = pcall(Modules.QuestLogic.missionRefusal, Mission.id, QuestContext)
 
 					if MissionRead and not Refusal then
@@ -20665,23 +21973,73 @@ end
 			end
 		end
 
-		if CurrencyId == "gems" and (RouteMode == "Smart" or RouteMode == "Raids") then
+		if CurrencyId == "gems" and (RouteMode == "Smart" or RouteMode == "Raids") and RaidCooldownSeconds() <= 0 then
 			local Standing = Peek(Modules.Offers.Standing)
 			local Offered = Peek(Modules.Offers.OfferedPairs) or {}
 			local RaidTier = FarmSettings.AdaptiveRaidTier and State.AdaptiveTier or FarmSettings.RaidTier
+			local RaidOffer = nil
+			local OfferKeys = Peek(Modules.Offers.Keys)
+			local OfferDay = Peek(Modules.Offers.Day)
 
-			if Standing and RaidTier <= Standing.opened_tier and #Offered > 0 then
-				local GemsRead, RaidGems = pcall(Modules.RaidRun.tierGems, Offered[1].baseId, RaidTier)
+			for _, OfferedRaid in ipairs(Offered) do
+				if RaidTeamAllowed(OfferedRaid) then
+					RaidOffer = RaidOffer or OfferedRaid
+
+					if OfferKeys and (OfferKeys.freeChestDays or {})[OfferedRaid.baseId] ~= OfferDay then
+						RaidOffer = OfferedRaid
+						break
+					end
+				end
+			end
+
+			if Standing and RaidTier <= Standing.opened_tier and RaidOffer then
+				local GemsRead, RaidGems = pcall(Modules.RaidRun.chestGems, RaidOffer.baseId, RaidTier)
 				local TrialPriority = GemsRead and tonumber(RaidGems) or nil
 				if not TrialPriority and not Preview then
-					RecordCurrencyReadError("Raid gems", tostring(RaidGems) .. "; using baseline estimate")
+					RecordCurrencyReadError("Raid chest gems", tostring(RaidGems) .. "; using baseline estimate")
 				end
 
+				local Record = State.RaidTierRecords[tostring(RaidTier)]
+				local Attempts = Record and Record.Attempts or 0
+				local Wins = Record and Record.Wins or 0
+				local WinChance = (Wins + 1) / (Attempts + 2)
+
 				table.insert(CurrencyRoutes, {
-					Objective = { Kind = "raid", RaidId = Offered[1].baseId, CurrencyId = CurrencyId },
-					TrialPriority = TrialPriority and TrialPriority / 90 or 3,
+					Objective = {
+						Kind = "raid",
+						RaidId = RaidOffer.baseId,
+						RaidTier = RaidTier,
+						CurrencyId = CurrencyId,
+					},
+					TrialPriority = TrialPriority and TrialPriority * WinChance / 240 or 3,
 				})
 			end
+		end
+
+		local RaidChoice = nil
+		local BestObservedRate = 0
+
+		for _, CandidateRoute in ipairs(CurrencyRoutes) do
+			if CandidateRoute.Objective.Kind == "raid" then
+				RaidChoice = CandidateRoute
+			else
+				local CurrencyYield = State.CurrencyRates[CurrencyRouteKey(CandidateRoute.Objective)]
+
+				if CurrencyYield and CurrencyYield.Seconds >= 30 then
+					BestObservedRate = math.max(BestObservedRate, CurrencyYield.Earned / CurrencyYield.Seconds)
+				end
+			end
+		end
+
+		if RaidChoice and RaidChoice.TrialPriority > BestObservedRate * 1.15 then
+			if not Preview then
+				State.CurrencyRoute = RaidChoice.Objective
+				State.CurrencyRouteAt = os.time()
+				State.CurrencyLastEarned = ReadCurrencyEarned(CurrencyId) or 0
+				State.CurrencyLastAt = os.time()
+			end
+
+			return RaidChoice.Objective, "Raid pays more than measured farms"
 		end
 
 		table.sort(CurrencyRoutes, function(Left: any, Right: any): boolean
@@ -20694,7 +22052,10 @@ end
 
 		if CurrentRoute and not Preview and os.time() - State.CurrencyRouteAt < FarmSettings.CurrencyRouteSeconds then
 			for _, CandidateRoute in ipairs(CurrencyRoutes) do
-				if CurrencyRouteKey(CandidateRoute.Objective) == CurrencyRouteKey(CurrentRoute) then
+				if
+					CurrencyRouteKey(CandidateRoute.Objective) == CurrencyRouteKey(CurrentRoute)
+					and not ObjectivePaused(CurrentRoute)
+				then
 					return CurrentRoute, "Measuring " .. CurrentRoute.Kind .. " in " .. (CurrentRoute.World or "raid")
 				end
 			end
@@ -20704,6 +22065,10 @@ end
 		local BestEarnedPerSecond = -1
 
 		for _, CandidateRoute in ipairs(CurrencyRoutes) do
+			if ObjectivePaused(CandidateRoute.Objective) then
+				continue
+			end
+
 			local CurrencyYield = State.CurrencyRates[CurrencyRouteKey(CandidateRoute.Objective)]
 
 			if not CurrencyYield or CurrencyYield.Seconds < 30 or os.time() - (CurrencyYield.LastAt or 0) >= 1800 then
@@ -21102,7 +22467,18 @@ end
 		end
 
 		if FarmObjective.Kind == "raid" then
-			local Offered = Peek(Modules.Offers.OfferedPairs) or {}
+			if RaidCooldownSeconds() > 0 then
+				return false, nil
+			end
+
+			local Offered = {}
+
+			for _, RaidOffer in ipairs(Peek(Modules.Offers.OfferedPairs) or {}) do
+				if RaidTeamAllowed(RaidOffer) then
+					table.insert(Offered, RaidOffer)
+				end
+			end
+
 			local Pair = nil
 			local Keys = Peek(Modules.Offers.Keys)
 			local Day = Peek(Modules.Offers.Day)
@@ -21179,7 +22555,19 @@ end
 				return nil, "Raid tier locked"
 			end
 
+			local RaidSelectionChanged = State.LastRaidTier ~= RaidTier
+				or State.LastRaidBaseId ~= Pair.baseId
+				or State.LastRaidWildcardId ~= Pair.wildcardId
+			State.LastRaidTier = RaidTier
 			State.LastRaidBaseId = Pair.baseId
+			State.LastRaidWildcardId = Pair.wildcardId
+			if RaidSelectionChanged and FarmSettings.ResumeAfterTeleport then
+				local Saved, SaveError = SaveTeleportResume()
+
+				if not Saved then
+					RecordFarmError(SaveError or "Raid selection save failed")
+				end
+			end
 
 			local Lobby = Peek(Modules.Lobby.CurrentLobby)
 
@@ -21304,7 +22692,7 @@ end
 			if
 				NeedsKey
 				and (
-					State.KeyChests >= FarmSettings.KeyChestLimit
+					(FarmSettings.KeyChestLimit > 0 and State.KeyChests >= FarmSettings.KeyChestLimit)
 					or ((ReadPlayerField("Items") or {})[ChestKeyId] or 0) <= FarmSettings.KeyReserve
 				)
 			then
@@ -21333,6 +22721,10 @@ end
 			end
 
 			local Sent, Message = SendGameEvent("OpenChest", ChestId)
+			if Sent and IsInPrivateRun() then
+				State.RaidChestRequestedAt = os.clock()
+				State.RaidChestRequests += 1
+			end
 
 			if Sent and NeedsKey then
 				State.KeyChests += 1
@@ -21362,6 +22754,24 @@ end
 		end
 
 		return false, nil
+	end
+
+	local function HasRaidChestToClaim(): boolean
+		for _, Chest in ipairs(CollectionService:GetTagged("Chest")) do
+			if Chest.Parent and Chest:IsDescendantOf(workspace) then
+				local ClaimRead, Claimable = pcall(
+					Modules.ChestClaimants.mayClaim,
+					Chest:GetAttribute(Modules.ChestClaimants.ATTRIBUTE),
+					LocalPlayer.UserId
+				)
+
+				if ClaimRead and Claimable then
+					return true
+				end
+			end
+		end
+
+		return false
 	end
 
 	local CardScores = {
@@ -21420,19 +22830,21 @@ end
 		local Champions = ReadPlayerField("Champions") or {}
 		local TeamClasses = {}
 		local TeamElements = {}
+		local TeamCount = 0
 
 		for _, Uid in ipairs(ReadPlayerField("EquippedChampions") or {}) do
 			local Champion = Champions[Uid]
 
 			if Champion then
 				local Definition = Modules.CharacterDefs.get(Champion.id)
+				TeamCount += 1
 
 				if Definition.class then
-					TeamClasses[Definition.class] = true
+					TeamClasses[Definition.class] = (TeamClasses[Definition.class] or 0) + 1
 				end
 
 				if Definition.element then
-					TeamElements[Definition.element] = true
+					TeamElements[Definition.element] = (TeamElements[Definition.element] or 0) + 1
 				end
 			end
 		end
@@ -21440,17 +22852,28 @@ end
 		local WantedClass = Boon.class or (Boon.needs and Boon.needs.class)
 
 		if WantedClass and TeamClasses[WantedClass] then
-			Score += 15
+			Score += math.min(32, TeamClasses[WantedClass] * 11)
 			Reason ..= " Matches your " .. WantedClass .. " team."
+		elseif WantedClass then
+			Score -= 45
 		end
 
 		if Boon.element and TeamElements[Boon.element] then
-			Score += 15
+			Score += math.min(25, TeamElements[Boon.element] * 10)
 		end
 
 		if Boon.threat and typeof(Intermission.threats) == "table" and Intermission.threats[Boon.threat] then
-			Score += 18
+			Score += 35
 			Reason ..= " Answers the next threat."
+		end
+
+		if Boon.bossOnly and typeof(Intermission.roundIndex) == "number" then
+			local RaidBase = Modules.RaidRun.getBase(State.LastRaidBaseId)
+			local RoundCount = RaidBase and #(RaidBase.rounds or {}) or 0
+
+			if RoundCount > 0 then
+				Score += math.floor(30 * math.clamp(Intermission.roundIndex / RoundCount, 0, 1))
+			end
 		end
 
 		for _, PartnerId in ipairs(Boon.combosWith or {}) do
@@ -21462,6 +22885,19 @@ end
 		if Boon.restores and (FarmSettings.CardMode == "Survival" or State.RaidLosses > 0) then
 			Score += 15 + math.min(State.RaidLosses, 3) * 5
 			Reason ..= " Helps after a difficult run."
+		end
+
+		if Boon.restores and TeamCount > 0 and State.TeamHealthRatio then
+			Score += math.floor((1 - math.clamp(State.TeamHealthRatio, 0, 1)) * 70)
+		end
+
+		if CardId == "mend" and State.LastRaidWildcardId == "weak_supports" and TeamClasses.Support then
+			Score += 35
+			Reason ..= " Helps your healers in this raid."
+		end
+
+		if Taken[CardId] or table.find(Taken, CardId) then
+			Score -= 30
 		end
 
 		Score += FarmSettings.CardWeights[CardId] or 0
@@ -21513,6 +22949,45 @@ end
 	local function AdvanceRunProgress(): (boolean?, string?)
 		if not State.Features.ContinueRuns then
 			return false, nil
+		end
+
+		if IsInPrivateRun() and Peek(Modules.Globals.GamemodeId) == "raid" then
+			local RaidFolder = ReplicatedStorage:FindFirstChild("GamemodeState")
+			local ActivityRead, ActivityId = pcall(function(): any
+				return RaidFolder and RaidFolder:GetAttribute("ActivityId")
+			end)
+
+			if ActivityRead and typeof(ActivityId) == "string" then
+				local Parsed, Base, ActivityTier = pcall(Modules.RaidRun.parseActivityId, ActivityId)
+
+				if Parsed and Base and typeof(ActivityTier) == "number" then
+					State.LastRaidBaseId = Base.id
+					State.LastRaidTier = ActivityTier
+
+					if State.LastRaidWildcardId == "" then
+						for _, RaidOffer in ipairs(Peek(Modules.Offers.OfferedPairs) or {}) do
+							if RaidOffer.baseId == Base.id then
+								State.LastRaidWildcardId = RaidOffer.wildcardId
+								break
+							end
+						end
+					end
+				end
+			end
+
+			if RaidFolder and State.LastRaidWildcardId == "" then
+				local ModifiersRaw = RaidFolder:GetAttribute("StageModifiers")
+				local Decoded, Modifiers = pcall(HttpService.JSONDecode, HttpService, ModifiersRaw or "[]")
+
+				if Decoded and typeof(Modifiers) == "table" then
+					for _, Modifier in ipairs(Modifiers) do
+						if Modifier.kind == "classHealing" and Modifier.class == "Support" then
+							State.LastRaidWildcardId = "weak_supports"
+							break
+						end
+					end
+				end
+			end
 		end
 
 		if IsInPrivateRun() and Peek(Modules.Globals.GamemodeId) == "raid" and State.RaidStartedAt == 0 then
@@ -21572,6 +23047,18 @@ end
 		end
 
 		if Peek(Modules.Results.HasMatchResults) and not Peek(Modules.Results.MatchOngoing) then
+			if
+				State.ResultSnapshot
+				and State.ResultSnapshot.gamemodeId == "raid"
+				and State.ResultSnapshot.status == "victory"
+				and (
+					os.clock() - State.ResultReceivedAt < 3
+					or (os.clock() - State.ResultReceivedAt < 30 and HasRaidChestToClaim())
+				)
+			then
+				return true, nil
+			end
+
 			if AcquireActionCooldown("ResultVote", 5) then
 				RecordRunResult(State, State.ResultSnapshot)
 				local Vote = (FarmSettings.Mode == "Progression" or FarmSettings.Mode == "Smart") and "lobby"
@@ -22208,6 +23695,222 @@ end
 		return Selected
 	end
 
+	local function SelectUpgradeGoal(
+		Champions: { [string]: any },
+		Equipped: { string },
+		Items: { [string]: number }
+	): any
+		local BestById = BestChampionUids(Champions)
+		local BannerId = SelectProgressionBanner(Champions)
+		local ChampionId = FarmSettings.ProgressionGoal
+
+		if ChampionId == "Auto" then
+			ChampionId = BestById.water_goddess
+					and (Champions[BestById.water_goddess].stars or 0) < 2
+					and "water_goddess"
+				or FarmSettings.ProgressionBannerTargets[BannerId]
+		else
+			for CandidateId, Banner in pairs(Modules.BannerConfig) do
+				if
+					typeof(Banner) == "table"
+					and (
+						table.find(Banner.legendaries or {}, ChampionId)
+						or table.find(Banner.mythics or {}, ChampionId)
+						or table.find(Banner.secrets or {}, ChampionId)
+					)
+				then
+					BannerId = CandidateId
+					break
+				end
+			end
+		end
+
+		if not ChampionId then
+			return { Kind = "complete", Reason = "No upgrade target remains" }
+		end
+
+		local Uid = BestById[ChampionId]
+		local Champion = Uid and Champions[Uid]
+		local Goal = {
+			Kind = "summon",
+			ChampionId = ChampionId,
+			BannerId = BannerId,
+			Uid = Uid,
+			Stars = Champion and Champion.stars or 0,
+			TargetStars = FarmSettings.ProgressionGoalStars,
+			MissingCopies = 1,
+			Reason = "Find " .. ChampionId,
+		}
+
+		if not Champion then
+			return Goal
+		end
+
+		if (Champion.stars or 0) < Goal.TargetStars then
+			local CostRead, StarCost = pcall(Modules.ChampionConfig.getStarUpCost, ChampionId, Champion.stars or 0)
+
+			if not CostRead or typeof(StarCost) ~= "number" then
+				Goal.Kind = "hold"
+				Goal.Reason = "Star cost unavailable: " .. tostring(StarCost)
+				return Goal
+			end
+
+			local OwnedWorth = 0
+
+			for CopyUid, Copy in pairs(Champions) do
+				if
+					CopyUid ~= Uid
+					and Copy.id == ChampionId
+					and not Copy.locked
+					and not Copy.shiny
+					and not table.find(Equipped, CopyUid)
+					and not next(Copy.traits or {})
+				then
+					local WorthRead, Worth = pcall(Modules.ChampionConfig.getStarWorth, ChampionId, Copy.stars or 0)
+
+					if WorthRead and typeof(Worth) == "number" then
+						OwnedWorth += Worth
+					end
+				end
+			end
+
+			Goal.MissingCopies = math.max(0, StarCost - OwnedWorth)
+			Goal.Kind = Goal.MissingCopies > 0 and "copies" or "ascend"
+			Goal.Reason = string.format(
+				"%s %d/%d stars; %d copy worth missing",
+				ChampionId,
+				Champion.stars or 0,
+				Goal.TargetStars,
+				Goal.MissingCopies
+			)
+			return Goal
+		end
+
+		local Recipe = Modules.EvolveRules.recipeFor(ChampionId)
+
+		if Recipe then
+			for _, Requirement in ipairs(Recipe.requirements) do
+				local Missing = math.max(0, Requirement.amount - (Items[Requirement.item_id] or 0))
+
+				if Missing > 0 then
+					Goal.Kind = "material"
+					Goal.MaterialId = Requirement.item_id
+					Goal.MaterialMissing = Missing
+					Goal.Reason = string.format("%s needs %d %s", ChampionId, Missing, Requirement.item_id)
+					return Goal
+				end
+			end
+
+			Goal.Kind = "evolve"
+			Goal.Reason = "Evolve " .. ChampionId
+			return Goal
+		end
+
+		Goal.Kind = "complete"
+		Goal.Reason = ChampionId .. " goal complete"
+		return Goal
+	end
+
+	SelectProgressionObjective = function(Preview: boolean?): (Job?, string?)
+		local Goal = State.ProgressionGoal
+
+		if not Goal then
+			return nil, "Upgrade goal unavailable"
+		end
+
+		if Goal.Kind == "material" then
+			local FarmObjective = FindMaterialSource(Goal.MaterialId)
+
+			return FarmObjective, Goal.Reason
+		end
+
+		if Goal.Kind == "copies" or Goal.Kind == "summon" then
+			local FarmObjective = SelectCurrencyObjective("gems", Preview)
+
+			return FarmObjective, Goal.Reason
+		end
+
+		return nil, Goal.Reason
+	end
+
+	local function SelectProgressionPurchase(Goal: any): any
+		if not State.Features.ProgressionSpend then
+			return { Kind = "hold", Reason = "Planned purchases disabled" }
+		end
+
+		local WantedId = Goal.Kind == "material" and Goal.MaterialId or nil
+		local Missing = Goal.Kind == "material" and Goal.MaterialMissing or 0
+
+		if Goal.Kind == "complete" and Goal.Uid == FarmSettings.Champion and State.Features.Traits then
+			local Champion = (ReadPlayerField("Champions") or {})[Goal.Uid]
+			local Wanted = false
+
+			for _, TraitId in pairs(Champion and Champion.traits or {}) do
+				Wanted = Wanted or table.find(FarmSettings.WantedTraits, TraitId) ~= nil
+			end
+
+			if not Wanted then
+				WantedId = "trait_tokens"
+				Missing = math.max(0, 10 - ((ReadPlayerField("Items") or {}).trait_tokens or 0))
+			end
+		end
+
+		if not WantedId or Missing < 1 then
+			return { Kind = "hold", Reason = "Current upgrade needs no shop purchase" }
+		end
+
+		local Items = ReadPlayerField("Items") or {}
+		local Best = nil
+		local BestCost = math.huge
+
+		for MerchantId, Merchant in pairs(Modules.Merchants.getAll()) do
+			if Modules.Merchants.isOpen(Merchant, workspace:GetServerTimeNow()) then
+				for OfferIndex, Offer in ipairs(Merchant.offers) do
+					if
+						Offer.itemId ~= WantedId
+						or not Modules.Merchants.isOfferUnlocked(Offer, ReadPlayerField("ClearedBosses"))
+					then
+						continue
+					end
+
+					local Quantity = Modules.Merchants.getPackSize(Offer)
+					local Price = Modules.Merchants.getTotalPrice(Offer, Quantity)
+					local Reserve = Merchant.currencyId == "gold" and GetGoldReserve()
+						or Merchant.currencyId == "raid_medal" and FarmSettings.ProgressionMerchantReserve
+						or 0
+					local WeeklyBuys = ReadPlayerField("MerchantWeeklyBuys") or {}
+					local WeeklyLeft = Modules.Merchants.weeklyLeft(
+						Offer,
+						WeeklyBuys[Modules.Merchants.weeklyKey(MerchantId, Offer.itemId)],
+						Modules.Quests.dailyWeekOf(workspace:GetServerTimeNow())
+					)
+
+					if
+						(WeeklyLeft == nil or WeeklyLeft >= Quantity)
+						and (Items[Merchant.currencyId] or 0) - Price >= Reserve
+						and State.MerchantSpent + Price <= FarmSettings.ProgressionMerchantBudget
+						and (Merchant.currencyId ~= "gold" or State.GoldSpent + Price <= FarmSettings.GoldBudget)
+						and Price / Quantity < BestCost
+					then
+						Best = {
+							Kind = "buy",
+							MerchantId = MerchantId,
+							OfferIndex = OfferIndex,
+							Quantity = Quantity,
+							Price = Price,
+							CurrencyId = Merchant.currencyId,
+							ItemId = WantedId,
+							Reason = "Buy " .. WantedId .. " for " .. Goal.ChampionId,
+						}
+						BestCost = Price / Quantity
+					end
+				end
+			end
+		end
+
+		return Best or { Kind = "hold", Reason = "No affordable shop offer for " .. WantedId }
+	end
+
 	local function SelectProgressionAction(): any
 		local Champions = ReadPlayerField("Champions") or {}
 		local Equipped = ReadPlayerField("EquippedChampions") or {}
@@ -22219,6 +23922,11 @@ end
 		then
 			return { Kind = "stop", Reason = "Game updated; review the progression plan" }
 		end
+
+		local Goal = SelectUpgradeGoal(Champions, Equipped, Items)
+
+		State.ProgressionGoal = Goal
+		State.ProgressionPurchase = SelectProgressionPurchase(Goal)
 
 		local FeedUid, FeedAmount = SelectProgressionFeed(Champions, Equipped, Items)
 
@@ -22238,7 +23946,19 @@ end
 			return { Kind = "dismantle", Copies = DismantleUids }
 		end
 
-		local BannerId = SelectProgressionBanner(Champions)
+		if State.ProgressionPurchase.Kind == "buy" then
+			return State.ProgressionPurchase
+		end
+
+		if Goal.Kind == "evolve" then
+			return { Kind = "evolve", Uid = Goal.Uid, BannerId = Goal.BannerId }
+		end
+
+		if Goal.Kind == "material" or Goal.Kind == "hold" or Goal.Kind == "complete" then
+			return { Kind = "farm", BannerId = Goal.BannerId }
+		end
+
+		local BannerId = Goal.BannerId or SelectProgressionBanner(Champions)
 		local Banner = Modules.BannerConfig[BannerId]
 		local Capacity = ReadPlayerField("ChampionStorageCapacity") or 0
 		local ChampionCount = 0
@@ -22303,6 +24023,42 @@ end
 
 			if Sent then
 				State.MaterialsUsed += #Plan.Copies
+			end
+		elseif Plan.Kind == "buy" then
+			SetActivityText("Buying " .. Plan.ItemId)
+			Sent, Error = InvokeGameRequest("PurchaseMerchantOffer", Plan.MerchantId, Plan.OfferIndex, Plan.Quantity)
+
+			if Sent then
+				State.MerchantSpent += Plan.Price
+				if Plan.CurrencyId == "gold" then
+					State.GoldSpent += Plan.Price
+				end
+			end
+		elseif Plan.Kind == "evolve" then
+			local Items = ReadPlayerField("Items") or {}
+			local Planned, Evolution =
+				pcall(Modules.EvolveRules.plan, ReadPlayerField("Champions") or {}, Items, Plan.Uid)
+
+			if not Planned or not Evolution then
+				return nil, "Evolution plan: " .. tostring(Evolution)
+			end
+
+			local Gold = -(Evolution.itemDeltas.gold or 0)
+
+			if
+				(Items.gold or 0) - Gold < GetGoldReserve()
+				or State.GoldSpent + Gold > FarmSettings.GoldBudget
+				or State.MaterialsUsed >= FarmSettings.MaterialBudget
+			then
+				return false, nil
+			end
+
+			SetActivityText("Evolving " .. State.ProgressionGoal.ChampionId)
+			Sent, Error = InvokeGameRequest("EvolveChampion", Plan.Uid)
+
+			if Sent then
+				State.GoldSpent += Gold
+				State.MaterialsUsed += 1
 			end
 		elseif Plan.Kind == "summon" then
 			SetActivityText("Summoning from " .. Plan.BannerId)
@@ -22892,6 +24648,13 @@ end
 			AdvanceStep = RecoverChampionTeam,
 		},
 		{
+			Name = "RaidLoot",
+			Guard = function(): boolean
+				return IsInPrivateRun() and State.Features.Loot
+			end,
+			AdvanceStep = OpenEligibleChests,
+		},
+		{
 			Name = "Continue",
 			Guard = function(): boolean
 				return State.Features.ContinueRuns
@@ -23132,10 +24895,16 @@ end
 			EncounterSwitches = State.EncounterSwitches,
 			Runs = State.Runs,
 			LastRaidBaseId = State.LastRaidBaseId,
+			LastRaidWildcardId = State.LastRaidWildcardId,
 			LastRaidAction = State.LastRaidAction,
+			LastRaidTier = State.LastRaidTier,
 			AdaptiveTier = State.AdaptiveTier,
+			RaidTierRecords = table.clone(State.RaidTierRecords),
+			RaidTierReviewedAt = State.RaidTierReviewedAt,
 			RaidWins = State.RaidWins,
 			RaidLosses = State.RaidLosses,
+			RaidChestRequests = State.RaidChestRequests,
+			RaidCooldownSeconds = RaidCooldownSeconds(),
 			LastRaidSeconds = State.LastRaidSeconds,
 			DirectorChoice = State.DirectorChoice,
 			DirectorReason = State.DirectorReason,
@@ -23144,6 +24913,9 @@ end
 			MaterialTarget = FarmSettings.MaterialTarget,
 			TeamPreset = FarmSettings.TeamPreset,
 			ProgressionAction = State.ProgressionAction,
+			ProgressionGoal = State.ProgressionGoal,
+			ProgressionPurchase = State.ProgressionPurchase,
+			FailureMemory = table.clone(State.FailureMemory),
 			ProgressionBanner = FarmSettings.Banner,
 			CardChoice = State.CardChoice,
 			CardMode = FarmSettings.CardMode,
@@ -23473,6 +25245,7 @@ end
 				"Loot",
 				"Target",
 				"Raids",
+				"Progression",
 				"Materials",
 				"Quests",
 				"Upgrades",
@@ -23484,6 +25257,7 @@ end
 				"Training",
 				"Loot",
 				"Quests",
+				"Progression",
 				"Bosses",
 				"Mobs",
 				"Raids",
@@ -23567,6 +25341,7 @@ end
 				local Allowed = {
 					Target = true,
 					Materials = true,
+					Progression = true,
 					Coins = true,
 					Gems = true,
 					Raids = true,
@@ -23587,7 +25362,7 @@ end
 
 					if not Allowed[Priority] or Seen[Priority] then
 						RecordFarmError(
-							"Use each job once: Target, Materials, Coins, Gems, Raids, Quests, Missions, Bosses, Mobs, "
+							"Use each job once: Target, Progression, Materials, Coins, Gems, Raids, Quests, Missions, Bosses, Mobs, "
 								.. "Rewards, Training, Loot, Upgrades"
 						)
 						return
@@ -23619,6 +25394,9 @@ end
 			end,
 		})
 		DecisionParagraph = PriorityChoices:Paragraph({ Title = "Recent decisions", Desc = "No decisions yet" })
+		UpgradeParagraph = PriorityChoices:Paragraph({ Title = "Next upgrade", Desc = "Checking your team" })
+		GoalPurchaseParagraph = PriorityChoices:Paragraph({ Title = "Shop decision", Desc = "No purchase planned" })
+		RaidRecordParagraph = PriorityChoices:Paragraph({ Title = "Raid tier", Desc = "No raid measured yet" })
 		local MaterialChoices = SmartTab:Section("Material routes")
 		local MaterialIds = { "Selected evolution" }
 
@@ -23651,7 +25429,7 @@ end
 
 		SmartChoices:Toggle({
 			Title = "Adjust raid tier",
-			Desc = "Raises after three wins; lowers after losses or slow runs",
+			Desc = "Picks the raid tier with the best measured return",
 			Value = FarmSettings.AdaptiveRaidTier,
 			Callback = function(Enabled: boolean): ()
 				FarmSettings.AdaptiveRaidTier = Enabled
@@ -23670,6 +25448,9 @@ end
 				FarmSettings.TeamPreset = TeamPreset
 			end,
 		})
+		local FailureChoices = SmartTab:Section("Failed fights")
+		AddSettingsSlider(FailureChoices, "FailureWaitSeconds", "First retry wait", 30, 900, 30)
+		AddSettingsSlider(FailureChoices, "FailureMaximumSeconds", "Longest retry wait", 300, 7200, 300)
 		local SpendingChoices = SmartTab:Section("Spending plan")
 
 		SpendingParagraph = SpendingChoices:Paragraph({
@@ -23983,6 +25764,26 @@ end
 			end,
 		})
 		AddSettingsSlider(RunSetup, "RaidTier", "Raid tier", 1, 20, 1)
+		local RaidRewardChoices = RunsTab:Section("Raid reward goals")
+		AddSettingsSlider(RaidRewardChoices, "RaidReviewSeconds", "Retry a hard tier after", 300, 7200, 300)
+		for _, Reward in ipairs({
+			{ Key = "Gems", Title = "Value gems", Maximum = 5, Step = 0.25 },
+			{ Key = "Medals", Title = "Value raid medals", Maximum = 100, Step = 5 },
+			{ Key = "TraitTokens", Title = "Value rerolls", Maximum = 1000, Step = 50 },
+		}) do
+			RaidRewardChoices:Slider({
+				Title = Reward.Title,
+				Step = Reward.Step,
+				Value = {
+					Min = 0,
+					Max = Reward.Maximum,
+					Default = FarmSettings.RaidRewardWeights[Reward.Key],
+				},
+				Callback = function(Weight: number): ()
+					FarmSettings.RaidRewardWeights[Reward.Key] = tonumber(Weight) or 0
+				end,
+			})
+		end
 		local CardChoices = RunsTab:Section("Raid cards")
 		local CardNames = { "None" }
 		local CardDescriptions = {}
@@ -24089,7 +25890,7 @@ end
 			"Open nearby eligible chests",
 			"Checks claim eligibility and key availability"
 		)
-		AddSettingsSlider(ChestChoices, "KeyChestLimit", "Key chest requests per session", 0, 50, 1)
+		AddSettingsSlider(ChestChoices, "KeyChestLimit", "Key chests per session (0 = no limit)", 0, 50, 1)
 		AddSettingsSlider(ChestChoices, "KeyReserve", "Keep raid keys", 0, 50, 1)
 		local RepairChoices = QuestTab:Section("Gate repairs")
 		AddFeatureToggle(
@@ -24251,6 +26052,28 @@ end
 			"Auto progression",
 			"Trains your team and summons as gems come in"
 		)
+		local UpgradeGoals = { "Auto" }
+
+		for _, ChampionId in ipairs(FarmSettings.ProgressionAscendOrder) do
+			table.insert(UpgradeGoals, ChampionId)
+		end
+
+		ProgressionChoices:Dropdown({
+			Title = "Next champion",
+			Values = UpgradeGoals,
+			Value = FarmSettings.ProgressionGoal,
+			Callback = function(ChampionId: string): ()
+				FarmSettings.ProgressionGoal = ChampionId
+			end,
+		})
+		AddFeatureToggle(
+			ProgressionChoices,
+			"ProgressionSpend",
+			"Goal purchases",
+			"Buys supplies when your next upgrade needs them"
+		)
+		AddSettingsSlider(ProgressionChoices, "ProgressionMerchantReserve", "Keep raid medals", 0, 10000, 100)
+		AddSettingsSlider(ProgressionChoices, "ProgressionMerchantBudget", "Shop spending limit", 0, 10000, 100)
 		local SummonChoices = TeamTab:Section("Summoning")
 
 		SummonChoices:Paragraph({
@@ -24716,38 +26539,48 @@ end
 		Network.MatchResults_Snapshot.OnClientEvent:Connect(function(Snapshot: any): ()
 			State.ResultSnapshot = Snapshot
 			if RecordRunResult(State, Snapshot) then
+				State.ResultReceivedAt = os.clock()
+				if Snapshot.gamemodeId == "stage" and typeof(Snapshot.activityId) == "string" then
+					local MissionObjective = { Kind = "mission", MissionId = Snapshot.activityId }
+
+					if Snapshot.status == "defeat" then
+						RecordObjectiveFailure(MissionObjective, "mission defeat")
+						State.CurrencyMissionUntil[Snapshot.activityId] = os.time()
+					elseif Snapshot.status == "victory" then
+						ClearObjectiveFailure(MissionObjective)
+					end
+				end
+
 				if Snapshot.gamemodeId == "raid" then
 					State.RaidRetreats = 0
 					State.RetreatUntil = 0
 					State.LastRaidSeconds = State.RaidStartedAt > 0 and math.floor(os.clock() - State.RaidStartedAt)
 						or 0
+					RecordRaidTierOutcome(Snapshot)
 					if Snapshot.status == "victory" then
 						State.RaidWins += 1
 						State.RaidLosses = 0
-						if
-							FarmSettings.AdaptiveRaidTier
-							and FarmSettings.SlowRaidSeconds > 0
-							and State.LastRaidSeconds > FarmSettings.SlowRaidSeconds
-						then
-							State.AdaptiveTier = math.max(1, State.AdaptiveTier - 1)
-							State.RaidWins = 0
-							RecordSessionMessage("Slow raid: tier lowered to " .. State.AdaptiveTier)
-						elseif FarmSettings.AdaptiveRaidTier and State.RaidWins >= 3 then
-							local Standing = Peek(Modules.Offers.Standing)
-							local OpenedTier = Standing and Standing.opened_tier or State.AdaptiveTier
-
-							State.AdaptiveTier = math.min(State.AdaptiveTier + 1, OpenedTier)
-							State.RaidWins = 0
-							RecordSessionMessage("Raid tier raised to " .. State.AdaptiveTier)
-						end
 					elseif Snapshot.status == "defeat" then
 						State.RaidLosses += 1
 						State.RaidWins = 0
-						if FarmSettings.AdaptiveRaidTier then
-							State.AdaptiveTier = math.max(1, State.AdaptiveTier - 1)
-							RecordSessionMessage("Raid tier lowered to " .. State.AdaptiveTier)
-						end
 						State.RaidStartedAt = 0
+					end
+
+					if FarmSettings.AdaptiveRaidTier then
+						local Standing = Peek(Modules.Offers.Standing)
+						local OpenedTier = Standing and Standing.opened_tier or State.AdaptiveTier
+						local PreviousTier = State.AdaptiveTier
+
+						State.AdaptiveTier = SelectRewardTier(State.LastRaidBaseId, OpenedTier)
+						if
+							FarmSettings.SlowRaidSeconds > 0
+							and State.LastRaidSeconds > FarmSettings.SlowRaidSeconds
+						then
+							State.AdaptiveTier = math.max(1, math.min(State.AdaptiveTier, PreviousTier - 1))
+						end
+						if State.AdaptiveTier ~= PreviousTier then
+							RecordSessionMessage("Raid tier selected: " .. State.AdaptiveTier)
+						end
 					end
 				end
 
@@ -24907,6 +26740,31 @@ end
 
 						DecisionParagraph:SetDesc(table.concat(Recent, "\n"))
 					end
+					if UpgradeParagraph then
+						UpgradeParagraph:SetDesc(
+							State.ProgressionGoal and State.ProgressionGoal.Reason or "Checking your team"
+						)
+					end
+					if GoalPurchaseParagraph then
+						GoalPurchaseParagraph:SetDesc(
+							State.ProgressionPurchase and State.ProgressionPurchase.Reason or "No purchase planned"
+						)
+					end
+					if RaidRecordParagraph then
+						local Tier = State.AdaptiveTier
+						local Record = State.RaidTierRecords[tostring(Tier)]
+						RaidRecordParagraph:SetDesc(
+							Record
+									and string.format(
+										"Tier %d | %d wins, %d losses | %ds average",
+										Tier,
+										Record.Wins,
+										Record.Losses,
+										math.floor(Record.Seconds / math.max(1, Record.Attempts))
+									)
+								or string.format("Tier %d | no runs measured", Tier)
+						)
+					end
 					if MaterialProgressParagraph then
 						local MaterialObjective, MaterialReason = SelectMaterialObjective()
 						local Route = "Waiting"
@@ -25049,6 +26907,7 @@ end
 				"MaterialsUsed",
 				"MerchantSpent",
 				"KeyChests",
+				"RaidChestRequests",
 				"ElapsedBefore",
 				"CurrencyRouteAt",
 				"CurrencyEarnedAtStart",
@@ -25056,6 +26915,8 @@ end
 				"CurrencyLastEarned",
 				"CurrencyLastAt",
 				"CurrencyMissionRunCount",
+				"LastRaidTier",
+				"RaidTierReviewedAt",
 			}) do
 				if typeof(Saved[CounterName]) == "number" then
 					State[CounterName] = Saved[CounterName]
@@ -25064,8 +26925,11 @@ end
 
 			State.LastRun = Saved.LastRun or ""
 			State.LastRaidBaseId = Saved.LastRaidBaseId or ""
+			State.LastRaidWildcardId = Saved.LastRaidWildcardId or ""
 			State.LastRaidAction = Saved.LastRaidAction or ""
 			State.AdaptiveTier = Saved.AdaptiveTier or State.AdaptiveTier
+			State.RaidTierRecords = Saved.RaidTierRecords or {}
+			State.FailureMemory = Saved.FailureMemory or {}
 			State.RaidWins = Saved.RaidWins or 0
 			State.RaidLosses = Saved.RaidLosses or 0
 			State.CurrencyRoute = Saved.CurrencyRoute
