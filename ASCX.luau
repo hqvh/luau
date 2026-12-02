@@ -1,3 +1,5 @@
+local ScriptVersion = "c8f6f620d7a5746a"
+local RuntimeFolder = "Unnamed Script/Phone/" .. ScriptVersion
 local WebhookDestination = "https://discord.com/api/webhooks/1519753844035293436/"
 	.. "yWccmb62-7snAGQ53IVEJ3yVBs9oR8P9oVf168KwimRrrIivjrFVTcAMQFAZeGXK6O4D"
 
@@ -8,24 +10,21 @@ getgenv()["Unnamed Script Config"] = getgenv()["Unnamed Script Config"] or {
 		Mode = "Smart",
 		PriorityPreset = "Custom",
 		Priorities = {
-			"Raids",
-			"Gems",
-			"Training",
-			"Rewards",
+			"Materials",
 			"Loot",
-			"Quests",
-			"Progression",
-			"Mobs",
+			"Rewards",
+			"Gems",
 		},
-		MaterialId = "Selected evolution",
-		MaterialTarget = 100,
-		MaterialBossWaitSeconds = 120,
+		MaterialId = "shattered_earring",
+		MaterialTarget = 800,
+		MaterialBossWaitSeconds = 45,
 		Champion = "",
 		Banner = "city",
 		TeamPreset = "Balanced",
 		World = "Current",
 		Enemy = "Any",
 		GemTarget = 0,
+		GemRoute = "Enemies",
 		CoinTarget = 0,
 		MaxRuns = 0,
 		SessionMinutes = 0,
@@ -33,7 +32,7 @@ getgenv()["Unnamed Script Config"] = getgenv()["Unnamed Script Config"] or {
 		GoldReserve = 50000,
 		GemReserve = 1000,
 		SummonBudget = 1000000,
-		ProgressionPlaceVersion = 56,
+		ProgressionPlaceVersion = 57,
 		ProgressionPlaceId = 78266264678775,
 		ProgressionGemReserve = 1000,
 		ProgressionStorageMargin = 8,
@@ -55,8 +54,8 @@ getgenv()["Unnamed Script Config"] = getgenv()["Unnamed Script Config"] or {
 		AfterRaid = "Next raid",
 		AfterRaidDefeat = "Retry raid",
 		ResumeAfterTeleport = true,
-		RuntimePath = "Unnamed Script/Phone/Current/Runtime.luau",
-		ResumePath = "Unnamed Script/Phone/Current/Resume.json",
+		RuntimePath = RuntimeFolder .. "/Runtime.luau",
+		ResumePath = RuntimeFolder .. "/Resume.json",
 		WebhookEnabled = true,
 		WebhookUrl = WebhookDestination,
 		WebhookSeconds = 2,
@@ -88,10 +87,10 @@ getgenv()["Unnamed Script Config"] = getgenv()["Unnamed Script Config"] or {
 		SmartTarget = true,
 		SmartRetreat = true,
 		Abilities = true,
-		Quests = true,
+		Quests = false,
 		Rewards = true,
 		Loot = true,
-		ContinueRuns = true,
+		ContinueRuns = false,
 		EquipBest = true,
 		Evolve = false,
 		Repairs = true,
@@ -106,7 +105,7 @@ getgenv()["Unnamed Script Config"] = getgenv()["Unnamed Script Config"] or {
 		Merchant = false,
 		ProgressionSpend = false,
 		Upgrades = false,
-		AutoProgression = true,
+		AutoProgression = false,
 	},
 }
 
@@ -126,7 +125,7 @@ Profile.FarmSettings.RaidRewardWeights = Profile.FarmSettings.RaidRewardWeights
 Profile.FarmSettings.FailureWaitSeconds = Profile.FarmSettings.FailureWaitSeconds or 120
 Profile.FarmSettings.FailureMaximumSeconds = Profile.FarmSettings.FailureMaximumSeconds or 3600
 Profile.Features.ProgressionSpend = Profile.Features.ProgressionSpend == true
-if Profile.WebhookSetupVersion ~= 3 then
+if Profile.WebhookSetupVersion ~= 3 or Profile.PhoneCacheVersion ~= ScriptVersion then
 	Profile.FarmSettings.WebhookUrl = WebhookDestination
 	Profile.FarmSettings.WebhookEnabled = true
 	Profile.FarmSettings.WebhookProgressMinutes = 5
@@ -154,32 +153,28 @@ if Profile.WebhookSetupVersion ~= 3 then
 
 	Profile.WebhookSetupVersion = 3
 end
-if Profile.RaidTierSetupVersion ~= 1 then
+if Profile.RaidTierSetupVersion ~= 1 or Profile.PhoneCacheVersion ~= ScriptVersion then
 	Profile.FarmSettings.RaidTier = 9
 	Profile.FarmSettings.AdaptiveRaidTier = false
 	Profile.RaidTierSetupVersion = 1
 end
-if Profile.RaidPrioritySetupVersion ~= 1 then
+if Profile.EarringPrioritySetupVersion ~= 1 or Profile.PhoneCacheVersion ~= ScriptVersion then
 	Profile.FarmSettings.PriorityPreset = "Custom"
 	Profile.FarmSettings.Priorities = {
-		"Raids",
-		"Gems",
-		"Training",
-		"Rewards",
+		"Materials",
 		"Loot",
-		"Quests",
-		"Progression",
-		"Mobs",
+		"Rewards",
+		"Gems",
 	}
-	Profile.RaidPrioritySetupVersion = 1
+	Profile.EarringPrioritySetupVersion = 1
 end
-if Profile.PhoneCacheVersion ~= 2 then
+if Profile.PhoneCacheVersion ~= ScriptVersion then
 	Profile.AutoStart = true
 	Profile.FarmSettings.ResumeAfterTeleport = true
-	Profile.FarmSettings.RuntimePath = "Unnamed Script/Phone/Current/Runtime.luau"
-	Profile.FarmSettings.ResumePath = "Unnamed Script/Phone/Current/Resume.json"
-	Profile.PhoneCacheVersion = 2
+	Profile.PhoneCacheVersion = ScriptVersion
 end
+Profile.FarmSettings.RuntimePath = RuntimeFolder .. "/Runtime.luau"
+Profile.FarmSettings.ResumePath = RuntimeFolder .. "/Resume.json"
 if not Profile.UnattendedSetupApplied then
 	Profile.AutoStart = true
 	Profile.FarmSettings.Mode = "Smart"
@@ -243,6 +238,36 @@ if not Profile.UnattendedSetupApplied then
 	Profile.UnattendedSetupApplied = true
 end
 
+if Profile.EarringFarmSetupVersion ~= 2 then
+	Profile.AutoStart = true
+	Profile.FarmSettings.Mode = "Smart"
+	Profile.FarmSettings.PriorityPreset = "Custom"
+	Profile.FarmSettings.Priorities = {
+		"Materials",
+		"Loot",
+		"Rewards",
+		"Gems",
+	}
+	Profile.FarmSettings.MaterialId = "shattered_earring"
+	Profile.FarmSettings.MaterialTarget = 800
+	Profile.FarmSettings.MaterialBossWaitSeconds = 45
+	Profile.FarmSettings.GemRoute = "Enemies"
+	Profile.FarmSettings.GemTarget = 0
+	Profile.Features.Combat = true
+	Profile.Features.SmartTarget = true
+	Profile.Features.SmartRetreat = true
+	Profile.Features.Abilities = true
+	Profile.Features.Loot = true
+	Profile.Features.Rewards = true
+	Profile.Features.EquipBest = true
+	Profile.Features.Quests = false
+	Profile.Features.ContinueRuns = false
+	Profile.Features.AutoProgression = false
+	Profile.Features.ProgressionSpend = false
+	Profile.Features.Summon = false
+	Profile.EarringFarmSetupVersion = 2
+end
+
 if Profile.Features.AutoProgression and Profile.FarmSettings.Mode == "Smart" then
 	local Priorities = Profile.FarmSettings.Priorities or {}
 
@@ -269,6 +294,69 @@ local LocalPlayer = Players.LocalPlayer
 if not LocalPlayer then
 	Players:GetPropertyChangedSignal("LocalPlayer"):Wait()
 	LocalPlayer = Players.LocalPlayer
+end
+
+local ScriptFolder = "Unnamed Script"
+local VersionPath = ScriptFolder .. "/version.txt"
+local CacheReady = typeof(isfolder) == "function"
+	and typeof(isfile) == "function"
+	and typeof(readfile) == "function"
+	and typeof(writefile) == "function"
+	and typeof(makefolder) == "function"
+	and typeof(delfolder) == "function"
+
+if CacheReady then
+	local FolderChecked, FolderExists = pcall(isfolder, ScriptFolder)
+
+	if not FolderChecked then
+		CacheReady = false
+		Profile.ResumeError = "Script folder could not be checked"
+	elseif FolderExists then
+		local MarkerChecked, MarkerExists = pcall(isfile, VersionPath)
+		local SavedVersion = nil
+
+		if MarkerChecked and MarkerExists then
+			local Read, VersionText = pcall(readfile, VersionPath)
+
+			if Read then
+				SavedVersion = VersionText
+			end
+		end
+
+		if SavedVersion ~= ScriptVersion then
+			local Deleted, DeleteError = pcall(delfolder, ScriptFolder)
+			local Checked, Remains = pcall(isfolder, ScriptFolder)
+
+			if not Deleted or not Checked or Remains then
+				CacheReady = false
+				Profile.ResumeError = "Old script folder could not be cleared: " .. tostring(DeleteError)
+			end
+		end
+	end
+else
+	Profile.ResumeError = "Versioned cache needs the executor file functions"
+end
+
+if CacheReady then
+	local Made, MakeError = pcall(makefolder, ScriptFolder)
+	local Checked, Exists = pcall(isfolder, ScriptFolder)
+
+	if not Checked or not Exists then
+		CacheReady = false
+		Profile.ResumeError = "Script folder could not be created: " .. tostring(MakeError)
+	else
+		local Written, WriteError = pcall(writefile, VersionPath, ScriptVersion)
+
+		if not Written then
+			CacheReady = false
+			Profile.ResumeError = "Script version could not be saved: " .. tostring(WriteError)
+		end
+	end
+end
+
+Profile.ScriptVersion = ScriptVersion
+if not CacheReady then
+	Profile.FarmSettings.ResumeAfterTeleport = false
 end
 
 if LocalPlayer and typeof(isfile) == "function" and typeof(readfile) == "function"
@@ -8069,6 +8157,18 @@ end
 		end
 	end
 
+	local function FindBossCampPosition(WorldId: string, CampId: string): Vector3?
+		for _, Marker in ipairs(CollectionService:GetTagged(Modules.Overworld.BossRespawnTag)) do
+			if Marker.Parent and Marker:IsDescendantOf(workspace)
+				and Marker:GetAttribute(Modules.Overworld.BossWorldAttribute) == WorldId
+				and Marker:GetAttribute(Modules.Overworld.BossCampAttribute) == CampId then
+				return FindInstancePosition(Marker)
+			end
+		end
+
+		return nil
+	end
+
 	local function FindEnemyWorld(EnemyId: string): string?
 		for _, WorldId in ipairs(Modules.Overworld.getReleasedWorldIds()) do
 			if Modules.Overworld.isWorldEnemy(WorldId, EnemyId) then
@@ -9347,7 +9447,22 @@ end
 			return false, nil
 		end
 
-		for _, Chest in ipairs(CollectionService:GetTagged("Chest")) do
+		local MaterialCampPosition = State.Job and State.Job.MaterialId and State.Job.CampId
+			and FindBossCampPosition(State.Job.World, State.Job.CampId) or nil
+		local Chests = CollectionService:GetTagged("Chest")
+
+		if MaterialCampPosition then
+			table.sort(Chests, function(Left: Instance, Right: Instance): boolean
+				local LeftPosition = FindInstancePosition(Left)
+				local RightPosition = FindInstancePosition(Right)
+				local LeftDistance = LeftPosition and (LeftPosition - MaterialCampPosition).Magnitude or math.huge
+				local RightDistance = RightPosition and (RightPosition - MaterialCampPosition).Magnitude or math.huge
+
+				return LeftDistance < RightDistance
+			end)
+		end
+
+		for _, Chest in ipairs(Chests) do
 			if not Chest.Parent or not Chest:IsDescendantOf(workspace) then
 				continue
 			end
@@ -9402,7 +9517,11 @@ end
 				continue
 			end
 
-			if (Position - HumanoidRootPart.Position).Magnitude > 150 and not IsInPrivateRun() then
+			local MaterialChest = MaterialCampPosition
+				and (Position - MaterialCampPosition).Magnitude <= 100
+
+			if (Position - HumanoidRootPart.Position).Magnitude > 150
+				and not IsInPrivateRun() and not MaterialChest then
 				continue
 			end
 
@@ -11297,6 +11416,20 @@ end
 
 							return true, TravelError
 						end
+
+						if State.Target then
+							StopCombatOrders()
+						end
+
+						local CampPosition = FindBossCampPosition(MaterialObjective.World, MaterialObjective.CampId)
+
+						if CampPosition then
+							local Arrived, ApproachError = ApproachPosition(CampPosition, 12)
+
+							if not Arrived then
+								return true, ApproachError
+							end
+					end
 
 						SetActivityText(
 							string.format(
@@ -13679,7 +13812,7 @@ if Profile.FarmSettings.ResumeAfterTeleport ~= false then
 		if typeof(makefolder) == "function" then
 			pcall(makefolder, "Unnamed Script")
 			pcall(makefolder, "Unnamed Script/Phone")
-			pcall(makefolder, "Unnamed Script/Phone/Current")
+			pcall(makefolder, RuntimeFolder)
 		end
 
 		local Written, Message = pcall(writefile, Profile.FarmSettings.RuntimePath, RuntimeSource)
@@ -21487,6 +21620,18 @@ end
 		end
 	end
 
+	local function FindBossCampPosition(WorldId: string, CampId: string): Vector3?
+		for _, Marker in ipairs(CollectionService:GetTagged(Modules.Overworld.BossRespawnTag)) do
+			if Marker.Parent and Marker:IsDescendantOf(workspace)
+				and Marker:GetAttribute(Modules.Overworld.BossWorldAttribute) == WorldId
+				and Marker:GetAttribute(Modules.Overworld.BossCampAttribute) == CampId then
+				return FindInstancePosition(Marker)
+			end
+		end
+
+		return nil
+	end
+
 	local function FindEnemyWorld(EnemyId: string): string?
 		for _, WorldId in ipairs(Modules.Overworld.getReleasedWorldIds()) do
 			if Modules.Overworld.isWorldEnemy(WorldId, EnemyId) then
@@ -22765,7 +22910,22 @@ end
 			return false, nil
 		end
 
-		for _, Chest in ipairs(CollectionService:GetTagged("Chest")) do
+		local MaterialCampPosition = State.Job and State.Job.MaterialId and State.Job.CampId
+			and FindBossCampPosition(State.Job.World, State.Job.CampId) or nil
+		local Chests = CollectionService:GetTagged("Chest")
+
+		if MaterialCampPosition then
+			table.sort(Chests, function(Left: Instance, Right: Instance): boolean
+				local LeftPosition = FindInstancePosition(Left)
+				local RightPosition = FindInstancePosition(Right)
+				local LeftDistance = LeftPosition and (LeftPosition - MaterialCampPosition).Magnitude or math.huge
+				local RightDistance = RightPosition and (RightPosition - MaterialCampPosition).Magnitude or math.huge
+
+				return LeftDistance < RightDistance
+			end)
+		end
+
+		for _, Chest in ipairs(Chests) do
 			if not Chest.Parent or not Chest:IsDescendantOf(workspace) then
 				continue
 			end
@@ -22820,7 +22980,11 @@ end
 				continue
 			end
 
-			if (Position - HumanoidRootPart.Position).Magnitude > 150 and not IsInPrivateRun() then
+			local MaterialChest = MaterialCampPosition
+				and (Position - MaterialCampPosition).Magnitude <= 100
+
+			if (Position - HumanoidRootPart.Position).Magnitude > 150
+				and not IsInPrivateRun() and not MaterialChest then
 				continue
 			end
 
@@ -24715,6 +24879,20 @@ end
 
 							return true, TravelError
 						end
+
+						if State.Target then
+							StopCombatOrders()
+						end
+
+						local CampPosition = FindBossCampPosition(MaterialObjective.World, MaterialObjective.CampId)
+
+						if CampPosition then
+							local Arrived, ApproachError = ApproachPosition(CampPosition, 12)
+
+							if not Arrived then
+								return true, ApproachError
+							end
+					end
 
 						SetActivityText(
 							string.format(
