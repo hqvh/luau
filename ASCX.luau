@@ -1,4 +1,4 @@
-local ScriptVersion = "c8f6f620d7a5746a"
+local ScriptVersion = "gems-20261204-1"
 local RuntimeFolder = "Unnamed Script/Phone/" .. ScriptVersion
 local WebhookDestination = "https://discord.com/api/webhooks/1519753844035293436/"
 	.. "yWccmb62-7snAGQ53IVEJ3yVBs9oR8P9oVf168KwimRrrIivjrFVTcAMQFAZeGXK6O4D"
@@ -7,7 +7,7 @@ getgenv()["Unnamed Script Config"] = getgenv()["Unnamed Script Config"] or {
 	AutoStart = true,
 	UnattendedSetupApplied = true,
 	FarmSettings = {
-		Mode = "Smart",
+		Mode = "Gems",
 		PriorityPreset = "Custom",
 		Priorities = {
 			"Materials",
@@ -24,7 +24,7 @@ getgenv()["Unnamed Script Config"] = getgenv()["Unnamed Script Config"] or {
 		World = "Current",
 		Enemy = "Any",
 		GemTarget = 0,
-		GemRoute = "Enemies",
+		GemRoute = "Smart",
 		CoinTarget = 0,
 		MaxRuns = 0,
 		SessionMinutes = 0,
@@ -41,15 +41,15 @@ getgenv()["Unnamed Script Config"] = getgenv()["Unnamed Script Config"] or {
 		ProgressionGoalStars = 2,
 		ProgressionMerchantReserve = 1000,
 		ProgressionMerchantBudget = 1000,
-		KeyReserve = 1,
+		KeyReserve = 0,
 		KeyChestLimit = 0,
-		RaidTier = 9,
+		RaidTier = 10,
 		AdaptiveRaidTier = false,
 		RaidReviewSeconds = 1800,
 		RaidRewardWeights = { Gems = 1, Medals = 25, TraitTokens = 250 },
 		FailureWaitSeconds = 120,
 		FailureMaximumSeconds = 3600,
-		Raid = "Rotation",
+		Raid = "curse_city",
 		SlowRaidSeconds = 0,
 		AfterRaid = "Next raid",
 		AfterRaidDefeat = "Retry raid",
@@ -90,7 +90,7 @@ getgenv()["Unnamed Script Config"] = getgenv()["Unnamed Script Config"] or {
 		Quests = false,
 		Rewards = true,
 		Loot = true,
-		ContinueRuns = false,
+		ContinueRuns = true,
 		EquipBest = true,
 		Evolve = false,
 		Repairs = true,
@@ -153,10 +153,10 @@ if Profile.WebhookSetupVersion ~= 3 or Profile.PhoneCacheVersion ~= ScriptVersio
 
 	Profile.WebhookSetupVersion = 3
 end
-if Profile.RaidTierSetupVersion ~= 1 or Profile.PhoneCacheVersion ~= ScriptVersion then
-	Profile.FarmSettings.RaidTier = 9
+if Profile.RaidTierSetupVersion ~= 2 or Profile.PhoneCacheVersion ~= ScriptVersion then
+	Profile.FarmSettings.RaidTier = 10
 	Profile.FarmSettings.AdaptiveRaidTier = false
-	Profile.RaidTierSetupVersion = 1
+	Profile.RaidTierSetupVersion = 2
 end
 if Profile.EarringPrioritySetupVersion ~= 1 or Profile.PhoneCacheVersion ~= ScriptVersion then
 	Profile.FarmSettings.PriorityPreset = "Custom"
@@ -212,6 +212,7 @@ if not Profile.UnattendedSetupApplied then
 	Profile.FarmSettings.ProgressionFeedBatch = 25
 	Profile.FarmSettings.ResumeAfterTeleport = true
 	Profile.FarmSettings.KeyChestLimit = 0
+	Profile.FarmSettings.KeyReserve = 0
 	Profile.Features.Combat = true
 	Profile.Features.SmartTarget = true
 	Profile.Features.SmartRetreat = true
@@ -266,6 +267,76 @@ if Profile.EarringFarmSetupVersion ~= 2 then
 	Profile.Features.ProgressionSpend = false
 	Profile.Features.Summon = false
 	Profile.EarringFarmSetupVersion = 2
+end
+
+if Profile.RaidFarmSetupVersion ~= 1 then
+	Profile.AutoStart = true
+	Profile.FarmSettings.Mode = "Raids"
+	Profile.FarmSettings.Raid = "curse_city"
+	Profile.FarmSettings.RaidTier = 10
+	Profile.FarmSettings.AdaptiveRaidTier = false
+	Profile.FarmSettings.AfterRaid = "Next raid"
+	Profile.FarmSettings.AfterRaidDefeat = "Retry raid"
+	Profile.FarmSettings.ResumeAfterTeleport = true
+	Profile.FarmSettings.KeyChestLimit = 0
+	Profile.FarmSettings.KeyReserve = 0
+	Profile.Features.Combat = true
+	Profile.Features.SmartTarget = true
+	Profile.Features.SmartRetreat = true
+	Profile.Features.Abilities = true
+	Profile.Features.Rewards = true
+	Profile.Features.Loot = true
+	Profile.Features.ContinueRuns = true
+	Profile.Features.EquipBest = false
+	Profile.Features.Quests = false
+	Profile.Features.Repairs = false
+	Profile.Features.Summon = false
+	Profile.Features.Feed = false
+	Profile.Features.Ascend = false
+	Profile.Features.Traits = false
+	Profile.Features.Merchant = false
+	Profile.Features.ProgressionSpend = false
+	Profile.Features.AutoProgression = false
+	Profile.RaidFarmSetupVersion = 1
+end
+
+if Profile.PhoneGemFarmSetupVersion ~= 1 then
+	Profile.AutoStart = true
+	Profile.FarmSettings.Mode = "Gems"
+	Profile.FarmSettings.GemRoute = "Smart"
+	Profile.FarmSettings.GemTarget = 0
+	Profile.FarmSettings.MaxRuns = 0
+	Profile.FarmSettings.SessionMinutes = 0
+	Profile.FarmSettings.RaidTier = 10
+	Profile.FarmSettings.AdaptiveRaidTier = false
+	Profile.FarmSettings.AfterRaid = "Next raid"
+	Profile.FarmSettings.AfterRaidDefeat = "Retry raid"
+	Profile.FarmSettings.ResumeAfterTeleport = true
+	Profile.FarmSettings.KeyChestLimit = 0
+	Profile.FarmSettings.KeyReserve = 0
+	Profile.Features.Combat = true
+	Profile.Features.SmartTarget = true
+	Profile.Features.SmartRetreat = true
+	Profile.Features.Abilities = true
+	Profile.Features.Loot = true
+	Profile.Features.Rewards = true
+	Profile.Features.ContinueRuns = true
+	Profile.Features.EquipBest = true
+	Profile.Features.Quests = false
+	Profile.Features.Repairs = false
+	Profile.Features.Summon = false
+	Profile.Features.Feed = false
+	Profile.Features.Ascend = false
+	Profile.Features.Dismantle = false
+	Profile.Features.Traits = false
+	Profile.Features.Craft = false
+	Profile.Features.Shiny = false
+	Profile.Features.Boosters = false
+	Profile.Features.Merchant = false
+	Profile.Features.ProgressionSpend = false
+	Profile.Features.Upgrades = false
+	Profile.Features.AutoProgression = false
+	Profile.PhoneGemFarmSetupVersion = 1
 end
 
 if Profile.Features.AutoProgression and Profile.FarmSettings.Mode == "Smart" then
@@ -9296,7 +9367,7 @@ end
 
 			if
 				not Pair
-				and (FarmSettings.Raid == "Rotation" or State.LastRaidAction == "Next raid")
+				and FarmSettings.Raid == "Rotation"
 				and Keys
 				and State.LastRaidAction ~= "Retry raid"
 			then
@@ -9322,7 +9393,6 @@ end
 					if
 						(
 							FarmSettings.Raid == "Rotation"
-							or State.LastRaidAction == "Next raid"
 							or RaidOffer.baseId == FarmSettings.Raid
 						)
 						and MatchesRetry
@@ -9338,7 +9408,6 @@ end
 				for _, RaidOffer in ipairs(Offered) do
 					if
 						FarmSettings.Raid == "Rotation"
-						or State.LastRaidAction == "Next raid"
 						or RaidOffer.baseId == FarmSettings.Raid
 					then
 						Pair = RaidOffer
@@ -10894,6 +10963,64 @@ end
 		return Sent, Error
 	end
 
+	local function PullSelectedBanner(): (boolean?, string?)
+		if not State.Features.Summon or IsInPrivateRun() then
+			return false, nil
+		end
+
+		if not AcquireActionCooldown("Summon", 3) then
+			return false, nil
+		end
+
+		local Items = ReadPlayerField("Items") or {}
+		local Banner = Modules.BannerConfig[FarmSettings.Banner]
+
+		if not Banner then
+			return nil, "Unknown banner: " .. FarmSettings.Banner
+		end
+
+		if not (ReadPlayerField("UnlockedBanners") or {})[FarmSettings.Banner] then
+			return nil, "Banner locked: " .. FarmSettings.Banner
+		end
+
+		local ChampionCount = 0
+
+		for _ in pairs(ReadPlayerField("Champions") or {}) do
+			ChampionCount += 1
+		end
+
+		if ChampionCount >= (ReadPlayerField("ChampionStorageCapacity") or 0) then
+			State.Features.Summon = false
+			return nil, "Champion storage full; summoning stopped"
+		end
+
+		if State.Pulls >= FarmSettings.SummonBudget then
+			State.Features.Summon = false
+			return nil, "Summon budget reached"
+		end
+
+		if (Items[Banner.pullCurrency] or 0) - Banner.pullCost < FarmSettings.GemReserve then
+			return nil, "Summon currency reserve reached"
+		end
+
+		SetActivityText("Summoning from " .. FarmSettings.Banner)
+		local SummonReply, Error = InvokeGameRequest("PullFromBanner", FarmSettings.Banner, 1)
+
+		if not SummonReply then
+			return nil, Error
+		end
+
+		State.Pulls += 1
+		if State.Pulls % math.max(1, FarmSettings.WebhookSummonEvery or 10) == 0 then
+			QueueWebhookReport(
+				"Summons",
+				"Banner pulls completed",
+				string.format("%d pulls from %s this session", State.Pulls, FarmSettings.Banner)
+			)
+		end
+		return true, nil
+	end
+
 	local function ApplyChampionUpgrades(): (boolean?, string?)
 		if IsInPrivateRun() or (State.Target and IsPackAlive(State.Target)) then
 			return false, nil
@@ -10916,53 +11043,10 @@ end
 
 		local Items = ReadPlayerField("Items") or {}
 
-		if State.Features.Summon and AcquireActionCooldown("Summon", 3) then
-			local Banner = Modules.BannerConfig[FarmSettings.Banner]
+		local Summoned, SummonError = PullSelectedBanner()
 
-			if not Banner then
-				return nil, "Unknown banner: " .. FarmSettings.Banner
-			end
-
-			if not (ReadPlayerField("UnlockedBanners") or {})[FarmSettings.Banner] then
-				return nil, "Banner locked: " .. FarmSettings.Banner
-			end
-
-			local ChampionCount = 0
-
-			for _ in pairs(ReadPlayerField("Champions") or {}) do
-				ChampionCount += 1
-			end
-
-			if ChampionCount >= (ReadPlayerField("ChampionStorageCapacity") or 0) then
-				State.Features.Summon = false
-				return nil, "Champion storage full; summoning stopped"
-			end
-
-			if State.Pulls >= FarmSettings.SummonBudget then
-				State.Features.Summon = false
-				return nil, "Summon budget reached"
-			end
-
-			if (Items[Banner.pullCurrency] or 0) - Banner.pullCost < FarmSettings.GemReserve then
-				return nil, "Summon currency reserve reached"
-			end
-
-			SetActivityText("Summoning from " .. FarmSettings.Banner)
-			local SummonReply, Error = InvokeGameRequest("PullFromBanner", FarmSettings.Banner, 1)
-
-			if not SummonReply then
-				return nil, Error
-			end
-
-			State.Pulls += 1
-			if State.Pulls % math.max(1, FarmSettings.WebhookSummonEvery or 10) == 0 then
-				QueueWebhookReport(
-					"Summons",
-					"Banner pulls completed",
-					string.format("%d pulls from %s this session", State.Pulls, FarmSettings.Banner)
-				)
-			end
-			return true, nil
+		if Summoned or SummonError then
+			return Summoned, SummonError
 		end
 
 		local Champion = (ReadPlayerField("Champions") or {})[FarmSettings.Champion]
@@ -11482,6 +11566,13 @@ end
 				return true
 			end,
 			AdvanceStep = RecoverChampionTeam,
+		},
+		{
+			Name = "Summon",
+			Guard = function(): boolean
+				return State.Features.Summon and not IsInPrivateRun()
+			end,
+			AdvanceStep = PullSelectedBanner,
 		},
 		{
 			Name = "RaidLoot",
@@ -13832,6 +13923,10 @@ end
 
 local PreviousSession = getgenv()["Unnamed Script"]
 local PreviousState = typeof(PreviousSession) == "table" and PreviousSession.State or nil
+local PreviousSummons = getgenv().CitySummons
+if typeof(PreviousSummons) == "table" then
+	PreviousSummons.Enabled = false
+end
 if PreviousState and not PreviousState.Enabled then
 	PreviousState = nil
 end
@@ -13843,7 +13938,7 @@ if LocalPlayer then
 		Expires = os.time() + 3600,
 		Enabled = Profile.AutoStart ~= false,
 		FarmSettings = Profile.FarmSettings,
-		Features = PreviousState and table.clone(PreviousState.Features) or Profile.Features,
+		Features = Profile.Features,
 		Runs = PreviousState and PreviousState.Runs or 0,
 		Orders = PreviousState and PreviousState.Orders or 0,
 		Pulls = PreviousState and PreviousState.Pulls or 0,
@@ -22759,7 +22854,7 @@ end
 
 			if
 				not Pair
-				and (FarmSettings.Raid == "Rotation" or State.LastRaidAction == "Next raid")
+				and FarmSettings.Raid == "Rotation"
 				and Keys
 				and State.LastRaidAction ~= "Retry raid"
 			then
@@ -22785,7 +22880,6 @@ end
 					if
 						(
 							FarmSettings.Raid == "Rotation"
-							or State.LastRaidAction == "Next raid"
 							or RaidOffer.baseId == FarmSettings.Raid
 						)
 						and MatchesRetry
@@ -22801,7 +22895,6 @@ end
 				for _, RaidOffer in ipairs(Offered) do
 					if
 						FarmSettings.Raid == "Rotation"
-						or State.LastRaidAction == "Next raid"
 						or RaidOffer.baseId == FarmSettings.Raid
 					then
 						Pair = RaidOffer
@@ -24357,6 +24450,64 @@ end
 		return Sent, Error
 	end
 
+	local function PullSelectedBanner(): (boolean?, string?)
+		if not State.Features.Summon or IsInPrivateRun() then
+			return false, nil
+		end
+
+		if not AcquireActionCooldown("Summon", 3) then
+			return false, nil
+		end
+
+		local Items = ReadPlayerField("Items") or {}
+		local Banner = Modules.BannerConfig[FarmSettings.Banner]
+
+		if not Banner then
+			return nil, "Unknown banner: " .. FarmSettings.Banner
+		end
+
+		if not (ReadPlayerField("UnlockedBanners") or {})[FarmSettings.Banner] then
+			return nil, "Banner locked: " .. FarmSettings.Banner
+		end
+
+		local ChampionCount = 0
+
+		for _ in pairs(ReadPlayerField("Champions") or {}) do
+			ChampionCount += 1
+		end
+
+		if ChampionCount >= (ReadPlayerField("ChampionStorageCapacity") or 0) then
+			State.Features.Summon = false
+			return nil, "Champion storage full; summoning stopped"
+		end
+
+		if State.Pulls >= FarmSettings.SummonBudget then
+			State.Features.Summon = false
+			return nil, "Summon budget reached"
+		end
+
+		if (Items[Banner.pullCurrency] or 0) - Banner.pullCost < FarmSettings.GemReserve then
+			return nil, "Summon currency reserve reached"
+		end
+
+		SetActivityText("Summoning from " .. FarmSettings.Banner)
+		local SummonReply, Error = InvokeGameRequest("PullFromBanner", FarmSettings.Banner, 1)
+
+		if not SummonReply then
+			return nil, Error
+		end
+
+		State.Pulls += 1
+		if State.Pulls % math.max(1, FarmSettings.WebhookSummonEvery or 10) == 0 then
+			QueueWebhookReport(
+				"Summons",
+				"Banner pulls completed",
+				string.format("%d pulls from %s this session", State.Pulls, FarmSettings.Banner)
+			)
+		end
+		return true, nil
+	end
+
 	local function ApplyChampionUpgrades(): (boolean?, string?)
 		if IsInPrivateRun() or (State.Target and IsPackAlive(State.Target)) then
 			return false, nil
@@ -24379,53 +24530,10 @@ end
 
 		local Items = ReadPlayerField("Items") or {}
 
-		if State.Features.Summon and AcquireActionCooldown("Summon", 3) then
-			local Banner = Modules.BannerConfig[FarmSettings.Banner]
+		local Summoned, SummonError = PullSelectedBanner()
 
-			if not Banner then
-				return nil, "Unknown banner: " .. FarmSettings.Banner
-			end
-
-			if not (ReadPlayerField("UnlockedBanners") or {})[FarmSettings.Banner] then
-				return nil, "Banner locked: " .. FarmSettings.Banner
-			end
-
-			local ChampionCount = 0
-
-			for _ in pairs(ReadPlayerField("Champions") or {}) do
-				ChampionCount += 1
-			end
-
-			if ChampionCount >= (ReadPlayerField("ChampionStorageCapacity") or 0) then
-				State.Features.Summon = false
-				return nil, "Champion storage full; summoning stopped"
-			end
-
-			if State.Pulls >= FarmSettings.SummonBudget then
-				State.Features.Summon = false
-				return nil, "Summon budget reached"
-			end
-
-			if (Items[Banner.pullCurrency] or 0) - Banner.pullCost < FarmSettings.GemReserve then
-				return nil, "Summon currency reserve reached"
-			end
-
-			SetActivityText("Summoning from " .. FarmSettings.Banner)
-			local SummonReply, Error = InvokeGameRequest("PullFromBanner", FarmSettings.Banner, 1)
-
-			if not SummonReply then
-				return nil, Error
-			end
-
-			State.Pulls += 1
-			if State.Pulls % math.max(1, FarmSettings.WebhookSummonEvery or 10) == 0 then
-				QueueWebhookReport(
-					"Summons",
-					"Banner pulls completed",
-					string.format("%d pulls from %s this session", State.Pulls, FarmSettings.Banner)
-				)
-			end
-			return true, nil
+		if Summoned or SummonError then
+			return Summoned, SummonError
 		end
 
 		local Champion = (ReadPlayerField("Champions") or {})[FarmSettings.Champion]
@@ -24945,6 +25053,13 @@ end
 				return true
 			end,
 			AdvanceStep = RecoverChampionTeam,
+		},
+		{
+			Name = "Summon",
+			Guard = function(): boolean
+				return State.Features.Summon and not IsInPrivateRun()
+			end,
+			AdvanceStep = PullSelectedBanner,
 		},
 		{
 			Name = "RaidLoot",
