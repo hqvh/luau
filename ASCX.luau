@@ -1,4 +1,4 @@
-local ScriptVersion = "curse-city-t12-20261205-2"
+local ScriptVersion = "curse-city-t12-20261205-3"
 local RuntimeFolder = "Unnamed Script/Phone/" .. ScriptVersion
 local WebhookDestination = "https://discord.com/api/webhooks/1519753844035293436/"
 	.. "yWccmb62-7snAGQ53IVEJ3yVBs9oR8P9oVf168KwimRrrIivjrFVTcAMQFAZeGXK6O4D"
@@ -6811,10 +6811,6 @@ local function CreateFarmSession(): (any?, string?)
 		local Rewards = {}
 
 		for _, Reward in ipairs(Snapshot.rewards or {}) do
-			if #Rewards >= 5 then
-				break
-			end
-
 			if Reward.itemId and Reward.amount then
 				table.insert(Rewards, tostring(Reward.amount) .. " " .. tostring(Reward.itemId))
 			end
@@ -6861,6 +6857,41 @@ local function CreateFarmSession(): (any?, string?)
 		local Source = Modules.PlayerData.Fusion[PlayerField]
 
 		return Source and Peek(Source) or nil
+	end
+
+	local function FormatRaidRerollBalance(): string
+		local InventoryRead, Inventory = pcall(ReadPlayerField, "Items")
+
+		if not InventoryRead or typeof(Inventory) ~= "table" then
+			return "Raid medals unavailable | Rerolls unavailable"
+		end
+
+		local MedalCount = math.max(0, math.floor(tonumber(Inventory.raid_medal) or 0))
+		local TokenCount = math.max(0, math.floor(tonumber(Inventory.trait_tokens) or 0))
+		local MerchantRead, RaidMerchant = pcall(Modules.Merchants.get, "RaidMerchant")
+
+		if MerchantRead and typeof(RaidMerchant) == "table" and typeof(RaidMerchant.offers) == "table" then
+			for _, Offer in ipairs(RaidMerchant.offers) do
+				local Price = tonumber(Offer.price)
+				local PackSize = tonumber(Offer.packSize) or 1
+
+				if Offer.itemId == "trait_tokens" and Price and Price > 0 and PackSize > 0 then
+					local MedalRerolls = math.floor(MedalCount / Price) * PackSize
+
+					return string.format(
+						"Raid medals %d | Rerolls %d owned + %d from medals = %d potential (%d medals for %d)",
+						MedalCount,
+						TokenCount,
+						MedalRerolls,
+						TokenCount + MedalRerolls,
+						Price,
+						PackSize
+					)
+				end
+			end
+		end
+
+		return string.format("Raid medals %d | Rerolls %d owned | rate unavailable", MedalCount, TokenCount)
 	end
 
 	local function ReadTeamScore(): number
@@ -13749,9 +13780,12 @@ end
 					local Duration = Snapshot.clearTimeSeconds
 					local Details = Activity
 						.. (typeof(Duration) == "number" and string.format(" | %ds", math.floor(Duration)) or "")
-						.. "\n"
-						.. SummarizeRunRewards(Snapshot)
 
+					if Raid then
+						Details ..= "\n" .. FormatRaidRerollBalance()
+					end
+
+					Details ..= "\n" .. SummarizeRunRewards(Snapshot)
 					QueueWebhookReport(EventId, Title, Details)
 				end
 				local Saved, Error = SaveTeleportResume()
@@ -13836,12 +13870,13 @@ end
 							"Progress",
 							"Progress update",
 							string.format(
-								"Gold %d | Gems %d | Trait rerolls %d | Earrings %d\n%s",
+								"Gold %d | Gems %d | Trait rerolls %d | Earrings %d\n%s\n%s",
 								Items.gold or 0,
 								Items.gems or 0,
 								Items.trait_tokens or 0,
 								Items.shattered_earring or 0,
-								State.Status
+								State.Status,
+								FormatRaidRerollBalance()
 							)
 						)
 					end
@@ -20462,10 +20497,6 @@ local function CreateFarmSession(): (any?, string?)
 		local Rewards = {}
 
 		for _, Reward in ipairs(Snapshot.rewards or {}) do
-			if #Rewards >= 5 then
-				break
-			end
-
 			if Reward.itemId and Reward.amount then
 				table.insert(Rewards, tostring(Reward.amount) .. " " .. tostring(Reward.itemId))
 			end
@@ -20512,6 +20543,41 @@ local function CreateFarmSession(): (any?, string?)
 		local Source = Modules.PlayerData.Fusion[PlayerField]
 
 		return Source and Peek(Source) or nil
+	end
+
+	local function FormatRaidRerollBalance(): string
+		local InventoryRead, Inventory = pcall(ReadPlayerField, "Items")
+
+		if not InventoryRead or typeof(Inventory) ~= "table" then
+			return "Raid medals unavailable | Rerolls unavailable"
+		end
+
+		local MedalCount = math.max(0, math.floor(tonumber(Inventory.raid_medal) or 0))
+		local TokenCount = math.max(0, math.floor(tonumber(Inventory.trait_tokens) or 0))
+		local MerchantRead, RaidMerchant = pcall(Modules.Merchants.get, "RaidMerchant")
+
+		if MerchantRead and typeof(RaidMerchant) == "table" and typeof(RaidMerchant.offers) == "table" then
+			for _, Offer in ipairs(RaidMerchant.offers) do
+				local Price = tonumber(Offer.price)
+				local PackSize = tonumber(Offer.packSize) or 1
+
+				if Offer.itemId == "trait_tokens" and Price and Price > 0 and PackSize > 0 then
+					local MedalRerolls = math.floor(MedalCount / Price) * PackSize
+
+					return string.format(
+						"Raid medals %d | Rerolls %d owned + %d from medals = %d potential (%d medals for %d)",
+						MedalCount,
+						TokenCount,
+						MedalRerolls,
+						TokenCount + MedalRerolls,
+						Price,
+						PackSize
+					)
+				end
+			end
+		end
+
+		return string.format("Raid medals %d | Rerolls %d owned | rate unavailable", MedalCount, TokenCount)
 	end
 
 	local function ReadTeamScore(): number
@@ -27400,9 +27466,12 @@ end
 					local Duration = Snapshot.clearTimeSeconds
 					local Details = Activity
 						.. (typeof(Duration) == "number" and string.format(" | %ds", math.floor(Duration)) or "")
-						.. "\n"
-						.. SummarizeRunRewards(Snapshot)
 
+					if Raid then
+						Details ..= "\n" .. FormatRaidRerollBalance()
+					end
+
+					Details ..= "\n" .. SummarizeRunRewards(Snapshot)
 					QueueWebhookReport(EventId, Title, Details)
 				end
 				local Saved, Error = SaveTeleportResume()
@@ -27487,12 +27556,13 @@ end
 							"Progress",
 							"Progress update",
 							string.format(
-								"Gold %d | Gems %d | Trait rerolls %d | Earrings %d\n%s",
+								"Gold %d | Gems %d | Trait rerolls %d | Earrings %d\n%s\n%s",
 								Items.gold or 0,
 								Items.gems or 0,
 								Items.trait_tokens or 0,
 								Items.shattered_earring or 0,
-								State.Status
+								State.Status,
+								FormatRaidRerollBalance()
 							)
 						)
 					end
