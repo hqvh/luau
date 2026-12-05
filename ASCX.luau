@@ -1,4 +1,4 @@
-local ScriptVersion = "curse-city-t12-20261205-1"
+local ScriptVersion = "curse-city-t12-20261205-2"
 local RuntimeFolder = "Unnamed Script/Phone/" .. ScriptVersion
 local WebhookDestination = "https://discord.com/api/webhooks/1519753844035293436/"
 	.. "yWccmb62-7snAGQ53IVEJ3yVBs9oR8P9oVf168KwimRrrIivjrFVTcAMQFAZeGXK6O4D"
@@ -381,7 +381,7 @@ Profile.FarmSettings.Raid = "curse_city"
 Profile.FarmSettings.RaidTier = 12
 Profile.FarmSettings.AdaptiveRaidTier = false
 Profile.FarmSettings.AfterRaid = "Next raid"
-Profile.FarmSettings.AfterRaidDefeat = "Stop automation"
+Profile.FarmSettings.AfterRaidDefeat = "Retry raid"
 Profile.FarmSettings.ResumeAfterTeleport = true
 Profile.FarmSettings.MaxRuns = 0
 Profile.FarmSettings.SessionMinutes = 0
