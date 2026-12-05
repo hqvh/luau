@@ -1,4 +1,4 @@
-local ScriptVersion = "gems-20261204-1"
+local ScriptVersion = "curse-city-t12-20261205-1"
 local RuntimeFolder = "Unnamed Script/Phone/" .. ScriptVersion
 local WebhookDestination = "https://discord.com/api/webhooks/1519753844035293436/"
 	.. "yWccmb62-7snAGQ53IVEJ3yVBs9oR8P9oVf168KwimRrrIivjrFVTcAMQFAZeGXK6O4D"
@@ -20,7 +20,14 @@ getgenv()["Unnamed Script Config"] = getgenv()["Unnamed Script Config"] or {
 		MaterialBossWaitSeconds = 45,
 		Champion = "",
 		Banner = "city",
-		TeamPreset = "Balanced",
+		TeamPreset = "Attack Slot 2",
+		AttackTeamSlot2 = {
+			"wood_sage",
+			"solo_hunter",
+			"special_grade",
+			"awakened_sorcerer",
+			"water_goddess",
+		},
 		World = "Current",
 		Enemy = "Any",
 		GemTarget = 0,
@@ -50,6 +57,8 @@ getgenv()["Unnamed Script Config"] = getgenv()["Unnamed Script Config"] or {
 		FailureWaitSeconds = 120,
 		FailureMaximumSeconds = 3600,
 		Raid = "curse_city",
+		TowerId = "infinite",
+		TowerAutoClaim = false,
 		SlowRaidSeconds = 0,
 		AfterRaid = "Next raid",
 		AfterRaidDefeat = "Retry raid",
@@ -339,6 +348,18 @@ if Profile.PhoneGemFarmSetupVersion ~= 1 then
 	Profile.PhoneGemFarmSetupVersion = 1
 end
 
+if Profile.AttackTeamSetupVersion ~= 1 then
+	Profile.FarmSettings.TeamPreset = "Attack Slot 2"
+	Profile.FarmSettings.AttackTeamSlot2 = {
+		"wood_sage",
+		"solo_hunter",
+		"special_grade",
+		"awakened_sorcerer",
+		"water_goddess",
+	}
+	Profile.AttackTeamSetupVersion = 1
+end
+
 if Profile.Features.AutoProgression and Profile.FarmSettings.Mode == "Smart" then
 	local Priorities = Profile.FarmSettings.Priorities or {}
 
@@ -353,6 +374,47 @@ if typeof(Profile.FarmSettings.ProgressionPlaceVersion) == "number"
 	and Profile.FarmSettings.ProgressionPlaceVersion < 56 then
 	Profile.FarmSettings.ProgressionPlaceVersion = 56
 end
+
+Profile.AutoStart = true
+Profile.FarmSettings.Mode = "Raids"
+Profile.FarmSettings.Raid = "curse_city"
+Profile.FarmSettings.RaidTier = 12
+Profile.FarmSettings.AdaptiveRaidTier = false
+Profile.FarmSettings.AfterRaid = "Next raid"
+Profile.FarmSettings.AfterRaidDefeat = "Stop automation"
+Profile.FarmSettings.ResumeAfterTeleport = true
+Profile.FarmSettings.MaxRuns = 0
+Profile.FarmSettings.SessionMinutes = 0
+Profile.FarmSettings.KeyChestLimit = 0
+Profile.FarmSettings.CardMode = "Smart"
+Profile.FarmSettings.TeamPreset = "Attack Slot 2"
+Profile.FarmSettings.EncounterPreset = "Balanced"
+Profile.FarmSettings.RetreatPreset = "Balanced"
+Profile.Features = {
+	Combat = true,
+	SmartTarget = true,
+	SmartRetreat = true,
+	Abilities = true,
+	Rewards = true,
+	Loot = true,
+	ContinueRuns = true,
+	EquipBest = false,
+	Quests = false,
+	Repairs = false,
+	Summon = false,
+	Feed = false,
+	Evolve = false,
+	Craft = false,
+	Traits = false,
+	Ascend = false,
+	Shiny = false,
+	Dismantle = false,
+	Boosters = false,
+	Merchant = false,
+	ProgressionSpend = false,
+	Upgrades = false,
+	AutoProgression = false,
+}
 
 if not game:IsLoaded() then
 	game.Loaded:Wait()
@@ -563,11 +625,20 @@ local FarmSettingsDefaults = {
 	FailureMaximumSeconds = 3600,
 	ProgressionMerchantReserve = 1000,
 	ProgressionMerchantBudget = 1000,
-	TeamPreset = "Balanced",
+	TeamPreset = "Attack Slot 2",
+	AttackTeamSlot2 = {
+		"wood_sage",
+		"solo_hunter",
+		"special_grade",
+		"awakened_sorcerer",
+		"water_goddess",
+	},
 	World = "Current",
 	Enemy = "Any",
 	Mission = "",
 	Raid = "Rotation",
+	TowerId = "infinite",
+	TowerAutoClaim = false,
 	Banner = "city",
 	Champion = "",
 	Fruit = "city_fruit",
@@ -6140,6 +6211,7 @@ type Job = {
 	DropChance: number?,
 	DropAmount: number?,
 	RaidId: string?,
+	TowerId: string?,
 	RaidTier: number?,
 }
 
@@ -6230,6 +6302,7 @@ local function CreateFarmSession(): (any?, string?)
 		Recipes = ReplicatedStorage.Config.CraftingRecipes,
 		BannerConfig = ReplicatedStorage.Config.BannerConfig,
 		RaidRun = ReplicatedStorage.Config.RaidRun,
+		TowerMode = ReplicatedStorage.Config.TowerMode,
 		RaidRunRules = ReplicatedStorage.Shared.RaidRunRules,
 		CombatConfig = ReplicatedStorage.Config.CombatConfig,
 		ChestClaimants = ReplicatedStorage.Shared.ChestClaimants,
@@ -6346,6 +6419,7 @@ local function CreateFarmSession(): (any?, string?)
 		Runs = 0,
 		LastRun = "",
 		ResultSnapshot = nil,
+		TowerClaimedRunId = nil,
 		LastRaidBaseId = "",
 		LastRaidWildcardId = "",
 		LastRaidAction = "",
@@ -6436,6 +6510,7 @@ local function CreateFarmSession(): (any?, string?)
 	local Window = nil
 	local Fluent = nil
 	local ActivityParagraph = nil
+	local TowerProgressParagraph = nil
 	local ErrorParagraph = nil
 	local SessionParagraph = nil
 	local DecisionParagraph = nil
@@ -9011,6 +9086,10 @@ end
 			return { Kind = "raid" }
 		end
 
+		if FarmSettings.Mode == "Tower" then
+			return { Kind = "tower", TowerId = FarmSettings.TowerId }
+		end
+
 		return SelectQuestObjective()
 			or { Kind = "kill", World = FarmSettings.World == "Current" and ReadCurrentWorld() or FarmSettings.World }
 	end
@@ -9238,6 +9317,29 @@ end
 			local Arrived, Error = TravelToWorld(FarmObjective.World)
 
 			return true, Error
+		end
+
+		if FarmObjective.Kind == "tower" then
+			local TowerId = FarmObjective.TowerId or "infinite"
+			local Tower = Modules.TowerMode.getTower(TowerId)
+
+			if not Tower then
+				return nil, "Tower unavailable: " .. TowerId
+			end
+
+			local Checked, Open = pcall(Modules.TowerMode.isOpen, TowerId, Peek(Modules.Context))
+			if not Checked then
+				return nil, tostring(Open)
+			end
+			if not Open then
+				return nil, "Tower is locked: " .. TowerId
+			end
+			if not AcquireActionCooldown("StartTower", 8) then
+				return true, nil
+			end
+
+			SetActivityText("Entering " .. TowerId .. " tower")
+			return InvokeGameRequest("Tower_Start", TowerId)
 		end
 
 		if FarmObjective.Kind == "boss" then
@@ -9952,6 +10054,12 @@ end
 
 			if AcquireActionCooldown("ResultVote", 5) then
 				RecordRunResult(State, State.ResultSnapshot)
+				if State.ResultSnapshot and State.ResultSnapshot.gamemodeId == "tower" then
+					SetActivityText("Tower run ended")
+					ScriptSession.SetAutomationEnabled(false)
+					return true, nil
+				end
+
 				local Vote = (FarmSettings.Mode == "Progression" or FarmSettings.Mode == "Smart") and "lobby"
 					or FarmSettings.ResultVote
 
@@ -10317,6 +10425,29 @@ end
 		local SlotCount = ReadPlayerField("EquipSlots") or 1
 
 		if State.Features.AutoProgression then
+			return SelectProgressionTeam(Champions, SlotCount)
+		end
+
+		if FarmSettings.TeamPreset == "Attack Slot 2" then
+			local BestById = BestChampionUids(Champions)
+			local Selected = {}
+
+			for _, ChampionId in ipairs(FarmSettings.AttackTeamSlot2 or {}) do
+				local Uid = BestById[ChampionId]
+
+				if Uid and #Selected < SlotCount then
+					table.insert(Selected, Uid)
+
+					if Modules.ChampionRules.teamBlock(Champions, Selected) then
+						table.remove(Selected)
+					end
+				end
+			end
+
+			if #Selected == SlotCount then
+				return Selected
+			end
+
 			return SelectProgressionTeam(Champions, SlotCount)
 		end
 
@@ -12007,6 +12138,7 @@ end
 				"Bosses",
 				"Missions",
 				"Raids",
+				"Tower",
 				"Coins",
 				"Gems",
 				"Upgrades",
@@ -12368,8 +12500,8 @@ end
 		AddSettingsSlider(SmartChoices, "SlowRaidSeconds", "Slow raid after seconds (0 = off)", 0, 900, 30)
 		SmartChoices:Dropdown({
 			Title = "Team style",
-			Desc = "Balanced, attack, defense or a selected enemy",
-			Values = { "Balanced", "Damage", "Survival", "Target" },
+			Desc = "Choose your saved attack team or a fighting style",
+			Values = { "Attack Slot 2", "Balanced", "Damage", "Survival", "Target" },
 			Value = FarmSettings.TeamPreset,
 			Callback = function(TeamPreset: string): ()
 				FarmSettings.TeamPreset = TeamPreset
@@ -12638,6 +12770,62 @@ end
 		})
 		AddSettingsSlider(FightChoices, "OrderSeconds", "Seconds between fight orders", 0.5, 5, 0.5)
 		AddSettingsSlider(FightChoices, "TargetSkipSeconds", "Skip a stalled pack for seconds", 5, 120, 5)
+
+		local TowerTab = Window:Tab({ Title = "Tower", Icon = "flag" })
+		local TowerSetup = TowerTab:Section("Tower climb")
+		TowerProgressParagraph = TowerSetup:Paragraph({
+			Title = "Tower progress",
+			Desc = "Start a climb to see your floor",
+		})
+		TowerSetup:Dropdown({
+			Title = "Tower",
+			Values = Modules.TowerMode.towerIds(),
+			Value = FarmSettings.TowerId,
+			Callback = function(TowerId: string): ()
+				FarmSettings.TowerId = TowerId
+			end,
+		})
+		TowerSetup:Toggle({
+			Title = "Claim tower rewards",
+			Desc = "Collects eligible rewards when the climb ends",
+			Value = FarmSettings.TowerAutoClaim == true,
+			Callback = function(Enabled: boolean): ()
+				FarmSettings.TowerAutoClaim = Enabled
+			end,
+		})
+		TowerSetup:Button({
+			Title = "Start tower climb",
+			Desc = "Climbs floors with your equipped team",
+			Callback = function(): ()
+				FarmSettings.Mode = "Tower"
+				State.Job = nil
+				for _, FeatureName in ipairs({ "Combat", "SmartTarget", "SmartRetreat", "Abilities", "ContinueRuns" }) do
+					local Enabled, Error = ScriptSession.SetFeatureEnabled(FeatureName, true)
+					if not Enabled then
+						RecordFarmError(Error or "Could not enable " .. FeatureName)
+						return
+					end
+				end
+
+				local Selected, SelectError = pcall(ActivityDropdown.SetValue, ActivityDropdown, "Tower")
+				if not Selected then
+					RecordFarmError("Tower selection: " .. tostring(SelectError))
+				end
+
+				local Started, StartError = ScriptSession.SetAutomationEnabled(true)
+				if not Started then
+					RecordFarmError(StartError or "Could not start tower climb")
+				end
+			end,
+		})
+		TowerSetup:Button({
+			Title = "Stop tower climb",
+			Callback = function(): ()
+				if FarmSettings.Mode == "Tower" then
+					ScriptSession.SetAutomationEnabled(false)
+				end
+			end,
+		})
 
 		local RunsTab = Window:Tab({ Title = "Missions & raids", Icon = "flag" })
 		local RunSetup = RunsTab:Section("Run setup")
@@ -13468,6 +13656,37 @@ end
 			RecordFarmError("Webhook: " .. tostring(Error))
 		end
 	end
+	if Network.Tower_Result then
+		table.insert(
+			State.Connections,
+			Network.Tower_Result.OnClientEvent:Connect(function(TowerResult: any): ()
+				if State.Destroyed or FarmSettings.Mode ~= "Tower" or not FarmSettings.TowerAutoClaim then
+					return
+				end
+
+				local Claim = typeof(TowerResult) == "table" and TowerResult.claim
+				local RunId = typeof(TowerResult) == "table" and TowerResult.runId
+				if not Claim or Claim.block or Claim.claimed or typeof(RunId) ~= "string" then
+					return
+				end
+				if State.TowerClaimedRunId == RunId then
+					return
+				end
+
+				State.TowerClaimedRunId = RunId
+				task.spawn(function(): ()
+					local Claimed, Error = InvokeGameRequest("Tower_Claim", RunId)
+					if not Claimed then
+						RecordFarmError(Error or "Tower rewards could not be claimed")
+						return
+					end
+
+					RecordSessionMessage("Tower rewards claimed")
+				end)
+			end)
+		)
+	end
+
 	table.insert(
 		State.Connections,
 		Network.MatchResults_Snapshot.OnClientEvent:Connect(function(Snapshot: any): ()
@@ -13627,6 +13846,13 @@ end
 						)
 					end
 					ActivityParagraph:SetTitle(State.Status)
+					if TowerProgressParagraph then
+						local BestFloor = (ReadPlayerField("Stats") or {}).HighestTowerFloor or 0
+						local TowerState = ReplicatedStorage:FindFirstChild("GamemodeState")
+						local CurrentFloor = TowerState and TowerState:GetAttribute("CurrentArena")
+						local FloorText = typeof(CurrentFloor) == "number" and " | Current floor " .. CurrentFloor or ""
+						TowerProgressParagraph:SetDesc("Best floor " .. BestFloor .. FloorText)
+					end
 					SessionParagraph:SetDesc(
 						string.format(
 							"%d orders | %d runs | %d pulls\nGold spent: %d | Material actions: %d",
@@ -14050,11 +14276,20 @@ local FarmSettingsDefaults = {
 	FailureMaximumSeconds = 3600,
 	ProgressionMerchantReserve = 1000,
 	ProgressionMerchantBudget = 1000,
-	TeamPreset = "Balanced",
+	TeamPreset = "Attack Slot 2",
+	AttackTeamSlot2 = {
+		"wood_sage",
+		"solo_hunter",
+		"special_grade",
+		"awakened_sorcerer",
+		"water_goddess",
+	},
 	World = "Current",
 	Enemy = "Any",
 	Mission = "",
 	Raid = "Rotation",
+	TowerId = "infinite",
+	TowerAutoClaim = false,
 	Banner = "city",
 	Champion = "",
 	Fruit = "city_fruit",
@@ -19627,6 +19862,7 @@ type Job = {
 	DropChance: number?,
 	DropAmount: number?,
 	RaidId: string?,
+	TowerId: string?,
 	RaidTier: number?,
 }
 
@@ -19717,6 +19953,7 @@ local function CreateFarmSession(): (any?, string?)
 		Recipes = ReplicatedStorage.Config.CraftingRecipes,
 		BannerConfig = ReplicatedStorage.Config.BannerConfig,
 		RaidRun = ReplicatedStorage.Config.RaidRun,
+		TowerMode = ReplicatedStorage.Config.TowerMode,
 		RaidRunRules = ReplicatedStorage.Shared.RaidRunRules,
 		CombatConfig = ReplicatedStorage.Config.CombatConfig,
 		ChestClaimants = ReplicatedStorage.Shared.ChestClaimants,
@@ -19833,6 +20070,7 @@ local function CreateFarmSession(): (any?, string?)
 		Runs = 0,
 		LastRun = "",
 		ResultSnapshot = nil,
+		TowerClaimedRunId = nil,
 		LastRaidBaseId = "",
 		LastRaidWildcardId = "",
 		LastRaidAction = "",
@@ -19923,6 +20161,7 @@ local function CreateFarmSession(): (any?, string?)
 	local Window = nil
 	local Fluent = nil
 	local ActivityParagraph = nil
+	local TowerProgressParagraph = nil
 	local ErrorParagraph = nil
 	local SessionParagraph = nil
 	local DecisionParagraph = nil
@@ -22498,6 +22737,10 @@ end
 			return { Kind = "raid" }
 		end
 
+		if FarmSettings.Mode == "Tower" then
+			return { Kind = "tower", TowerId = FarmSettings.TowerId }
+		end
+
 		return SelectQuestObjective()
 			or { Kind = "kill", World = FarmSettings.World == "Current" and ReadCurrentWorld() or FarmSettings.World }
 	end
@@ -22725,6 +22968,29 @@ end
 			local Arrived, Error = TravelToWorld(FarmObjective.World)
 
 			return true, Error
+		end
+
+		if FarmObjective.Kind == "tower" then
+			local TowerId = FarmObjective.TowerId or "infinite"
+			local Tower = Modules.TowerMode.getTower(TowerId)
+
+			if not Tower then
+				return nil, "Tower unavailable: " .. TowerId
+			end
+
+			local Checked, Open = pcall(Modules.TowerMode.isOpen, TowerId, Peek(Modules.Context))
+			if not Checked then
+				return nil, tostring(Open)
+			end
+			if not Open then
+				return nil, "Tower is locked: " .. TowerId
+			end
+			if not AcquireActionCooldown("StartTower", 8) then
+				return true, nil
+			end
+
+			SetActivityText("Entering " .. TowerId .. " tower")
+			return InvokeGameRequest("Tower_Start", TowerId)
 		end
 
 		if FarmObjective.Kind == "boss" then
@@ -23439,6 +23705,12 @@ end
 
 			if AcquireActionCooldown("ResultVote", 5) then
 				RecordRunResult(State, State.ResultSnapshot)
+				if State.ResultSnapshot and State.ResultSnapshot.gamemodeId == "tower" then
+					SetActivityText("Tower run ended")
+					ScriptSession.SetAutomationEnabled(false)
+					return true, nil
+				end
+
 				local Vote = (FarmSettings.Mode == "Progression" or FarmSettings.Mode == "Smart") and "lobby"
 					or FarmSettings.ResultVote
 
@@ -23804,6 +24076,29 @@ end
 		local SlotCount = ReadPlayerField("EquipSlots") or 1
 
 		if State.Features.AutoProgression then
+			return SelectProgressionTeam(Champions, SlotCount)
+		end
+
+		if FarmSettings.TeamPreset == "Attack Slot 2" then
+			local BestById = BestChampionUids(Champions)
+			local Selected = {}
+
+			for _, ChampionId in ipairs(FarmSettings.AttackTeamSlot2 or {}) do
+				local Uid = BestById[ChampionId]
+
+				if Uid and #Selected < SlotCount then
+					table.insert(Selected, Uid)
+
+					if Modules.ChampionRules.teamBlock(Champions, Selected) then
+						table.remove(Selected)
+					end
+				end
+			end
+
+			if #Selected == SlotCount then
+				return Selected
+			end
+
 			return SelectProgressionTeam(Champions, SlotCount)
 		end
 
@@ -25494,6 +25789,7 @@ end
 				"Bosses",
 				"Missions",
 				"Raids",
+				"Tower",
 				"Coins",
 				"Gems",
 				"Upgrades",
@@ -25855,8 +26151,8 @@ end
 		AddSettingsSlider(SmartChoices, "SlowRaidSeconds", "Slow raid after seconds (0 = off)", 0, 900, 30)
 		SmartChoices:Dropdown({
 			Title = "Team style",
-			Desc = "Balanced, attack, defense or a selected enemy",
-			Values = { "Balanced", "Damage", "Survival", "Target" },
+			Desc = "Choose your saved attack team or a fighting style",
+			Values = { "Attack Slot 2", "Balanced", "Damage", "Survival", "Target" },
 			Value = FarmSettings.TeamPreset,
 			Callback = function(TeamPreset: string): ()
 				FarmSettings.TeamPreset = TeamPreset
@@ -26125,6 +26421,62 @@ end
 		})
 		AddSettingsSlider(FightChoices, "OrderSeconds", "Seconds between fight orders", 0.5, 5, 0.5)
 		AddSettingsSlider(FightChoices, "TargetSkipSeconds", "Skip a stalled pack for seconds", 5, 120, 5)
+
+		local TowerTab = Window:Tab({ Title = "Tower", Icon = "flag" })
+		local TowerSetup = TowerTab:Section("Tower climb")
+		TowerProgressParagraph = TowerSetup:Paragraph({
+			Title = "Tower progress",
+			Desc = "Start a climb to see your floor",
+		})
+		TowerSetup:Dropdown({
+			Title = "Tower",
+			Values = Modules.TowerMode.towerIds(),
+			Value = FarmSettings.TowerId,
+			Callback = function(TowerId: string): ()
+				FarmSettings.TowerId = TowerId
+			end,
+		})
+		TowerSetup:Toggle({
+			Title = "Claim tower rewards",
+			Desc = "Collects eligible rewards when the climb ends",
+			Value = FarmSettings.TowerAutoClaim == true,
+			Callback = function(Enabled: boolean): ()
+				FarmSettings.TowerAutoClaim = Enabled
+			end,
+		})
+		TowerSetup:Button({
+			Title = "Start tower climb",
+			Desc = "Climbs floors with your equipped team",
+			Callback = function(): ()
+				FarmSettings.Mode = "Tower"
+				State.Job = nil
+				for _, FeatureName in ipairs({ "Combat", "SmartTarget", "SmartRetreat", "Abilities", "ContinueRuns" }) do
+					local Enabled, Error = ScriptSession.SetFeatureEnabled(FeatureName, true)
+					if not Enabled then
+						RecordFarmError(Error or "Could not enable " .. FeatureName)
+						return
+					end
+				end
+
+				local Selected, SelectError = pcall(ActivityDropdown.SetValue, ActivityDropdown, "Tower")
+				if not Selected then
+					RecordFarmError("Tower selection: " .. tostring(SelectError))
+				end
+
+				local Started, StartError = ScriptSession.SetAutomationEnabled(true)
+				if not Started then
+					RecordFarmError(StartError or "Could not start tower climb")
+				end
+			end,
+		})
+		TowerSetup:Button({
+			Title = "Stop tower climb",
+			Callback = function(): ()
+				if FarmSettings.Mode == "Tower" then
+					ScriptSession.SetAutomationEnabled(false)
+				end
+			end,
+		})
 
 		local RunsTab = Window:Tab({ Title = "Missions & raids", Icon = "flag" })
 		local RunSetup = RunsTab:Section("Run setup")
@@ -26955,6 +27307,37 @@ end
 			RecordFarmError("Webhook: " .. tostring(Error))
 		end
 	end
+	if Network.Tower_Result then
+		table.insert(
+			State.Connections,
+			Network.Tower_Result.OnClientEvent:Connect(function(TowerResult: any): ()
+				if State.Destroyed or FarmSettings.Mode ~= "Tower" or not FarmSettings.TowerAutoClaim then
+					return
+				end
+
+				local Claim = typeof(TowerResult) == "table" and TowerResult.claim
+				local RunId = typeof(TowerResult) == "table" and TowerResult.runId
+				if not Claim or Claim.block or Claim.claimed or typeof(RunId) ~= "string" then
+					return
+				end
+				if State.TowerClaimedRunId == RunId then
+					return
+				end
+
+				State.TowerClaimedRunId = RunId
+				task.spawn(function(): ()
+					local Claimed, Error = InvokeGameRequest("Tower_Claim", RunId)
+					if not Claimed then
+						RecordFarmError(Error or "Tower rewards could not be claimed")
+						return
+					end
+
+					RecordSessionMessage("Tower rewards claimed")
+				end)
+			end)
+		)
+	end
+
 	table.insert(
 		State.Connections,
 		Network.MatchResults_Snapshot.OnClientEvent:Connect(function(Snapshot: any): ()
@@ -27114,6 +27497,13 @@ end
 						)
 					end
 					ActivityParagraph:SetTitle(State.Status)
+					if TowerProgressParagraph then
+						local BestFloor = (ReadPlayerField("Stats") or {}).HighestTowerFloor or 0
+						local TowerState = ReplicatedStorage:FindFirstChild("GamemodeState")
+						local CurrentFloor = TowerState and TowerState:GetAttribute("CurrentArena")
+						local FloorText = typeof(CurrentFloor) == "number" and " | Current floor " .. CurrentFloor or ""
+						TowerProgressParagraph:SetDesc("Best floor " .. BestFloor .. FloorText)
+					end
 					SessionParagraph:SetDesc(
 						string.format(
 							"%d orders | %d runs | %d pulls\nGold spent: %d | Material actions: %d",
